@@ -8,6 +8,9 @@ A Home Assistant dashboard card that shows **sun and shadow around any building 
 - **Day chart.** When the terrace, the garden and the front and rear facades get direct sun. It also shows the
   obstacle horizon and the clear-sky irradiance on the facades.
 - **Sun calendar.** Sun hours on the 21st of every month, per 15 minutes.
+- **Now & later.** One time bar per place for today or tomorrow ("sun now, until 14:20 · again at 15:05"), dimmed
+  by the measured and forecast cloud cover, plus a chart of the measured irradiance against the computed clear-sky
+  value, the forecast and your solar panels. Places and sensors come from the card configuration.
 
 Everything is computed in your browser from open Dutch government and university data. There is no backend, no API
 key and no account. The card only works for locations in the Netherlands.
@@ -39,14 +42,14 @@ The card has a visual editor. In YAML:
 
 ```yaml
 type: custom:sun-shadow-card
-view: map              # 3d | map | day | year
+view: map              # 3d | map | day | year | now
 ```
 
 Add one card per view. All cards on a page share the chosen date and time, the tapped spot and the play button.
 
 | Option | Default | Description |
 |---|---|---|
-| `view` | `map` | `3d`, `map`, `day` or `year`. |
+| `view` | `map` | `3d`, `map`, `day`, `year` or `now`. |
 | `address` | – | Dutch address, looked up with the PDOK Locatieserver, for example `"Markt 1, Gouda"`. |
 | `latitude`, `longitude` | Home Assistant home location | Location of the building (WGS84). Used when `address` is not set. |
 | `radius` | `60` | Area around the building that is loaded and shaded, in metres (max. 120). |
@@ -56,6 +59,52 @@ Add one card per view. All cards on a page share the chosen date and time, the t
 | `title` | per view | Card title. Use `""` to hide it. |
 | `language` | Home Assistant language | `en` or `nl`. |
 | `cache_days` | `30` | How long the computed map model is kept in the browser (IndexedDB). `0` turns caching off. |
+| `places` | terrace, garden, rear and front facade | Only for `view: now`. List of places, see below. |
+| `irradiance_entity` | – | Only for `view: now`. Sensor with the measured global irradiance in W/m² (for example from a weather station or the KNMI integration). |
+| `solar_power_entity` | – | Only for `view: now`. Sensor with the current solar panel power in W. It is drawn scaled to the measured irradiance. |
+| `cloud_cover_entity` | – | Only for `view: now`. Sensor with the cloud cover in %, used for the past part of today. |
+| `weather_entity` | first `weather.*` entity | Only for `view: now`. Weather entity with an hourly forecast that includes `cloud_coverage`. Set to `null` to turn the forecast off. |
+
+### Places for "Now & later"
+
+Without `places` the card shows the automatic terrace, the garden (share of the parcel in the sun) and the rear and
+front facade (window points 0.6 m in front of the wall at 1.5 m height). Each entry in `places` can have:
+
+| Key | Default | Description |
+|---|---|---|
+| `type` | `point` when `x`/`y` are set, else `terrace` | `terrace`, `garden`, `rear`, `front` or `point`. |
+| `name` | per type | Name shown in front of the time bar. |
+| `x`, `y` | – | For `point` (and to move the `terrace`): metres east and north of the card location. |
+| `size` | `0` (`2` for the terrace) | Side of a square area in metres around `x`/`y`; the bar shows the share of the area in the sun. |
+| `height` | `1.2` (facades `1.5`) | Height above the ground in metres (eye or sitting height, or the middle of a window). |
+| `azimuth` | facade direction | Makes a point a window facing this compass direction: no sun when the sun is behind it. |
+| `window_top` | `2.2` | Top of the window in metres, used for "sun patch up to … m into the room" after tapping a bar. |
+
+In winter (October to April) a place that only gets sun through bare trees counts as half sun. Measured irradiance
+values above 1.3 × the clear-sky value + 80 W/m² are physically impossible and are ignored (some weather services
+report spikes of several hundred W/m² right after sunrise).
+
+```yaml
+type: custom:sun-shadow-card
+view: now
+irradiance_entity: sensor.weather_station_solar_radiation
+solar_power_entity: sensor.solar_power
+weather_entity: weather.home
+places:
+  - type: terrace
+    name: Terrace
+  - name: Back of the garden
+    x: 4
+    y: -18
+    size: 3
+  - type: rear
+    name: Living room
+  - name: Bedroom window
+    x: -2
+    y: 5
+    height: 4.5
+    azimuth: 20
+```
 
 Example with every option:
 

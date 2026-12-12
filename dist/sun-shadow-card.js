@@ -1,12 +1,12 @@
 // sun-shadow-card — sun & shadow card for Home Assistant (Netherlands only)
 // 3D shadow view (3DBAG LoD 2.2 + trees from AHN4), 2D shadow / sun-hours map on the PDOK aerial photo,
-// day chart and year "sun calendar" for any address in the Netherlands. All data is fetched in the browser
+// day chart, year "sun calendar" and "now & later" time bars for any address in the Netherlands. All data is fetched in the browser
 // from open, keyless, CORS-enabled sources: PDOK (BAG, BGT, BRK, AHN4, Locatieserver, aerial photo) and 3DBAG.
 // Data attribution: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0); © Kadaster (BRK, CC BY 4.0; BAG, public domain);
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.1.1";
+const SSC_VERSION = "0.2.0";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -35,6 +35,15 @@ const SSC_I18N = {
     right: "right:", right_garden: "sun hours × garden share", right_hours: "sun hours", on_21: "on the 21st",
     year_text: "Most sun in {0} ({1}), least in {2} ({3}). Tap a month to view that day on all cards.", per_quarter: "per 15 minutes",
     attribution: "Data", refresh: "Refresh map data",
+    t_now: "Now & later", ns_today: "Today", ns_tomorrow_b: "Tomorrow", ns_tomorrow: "tomorrow",
+    ns_none_today: "no sun today", ns_none_tomorrow: "no sun tomorrow", ns_no_more: "no more sun today",
+    ns_now_until: "sun now, until {0}", ns_again: "again at {0}", ns_sun_at: "sun {0}–{1}", ns_in: "(in {0})",
+    ns_with_clouds: "with forecast cloud cover", ns_patch: "sun patch up to {0} m into the room", ns_no_places: "No places to show",
+    ns_measured: "measured", ns_clear: "clear sky (computed)", ns_pv: "solar panels (scaled)",
+    ns_chart_today: "Irradiance today: measured against computed", ns_chart_tomorrow: "Irradiance tomorrow: computed and forecast",
+    ns_sum_today: "{0} of {1} kWh/m² so far ({2}%)", ns_sum_clear: "clear sky {0} kWh/m²", ns_sum_fc: ", forecast {0} kWh/m²",
+    ns_head_tomorrow: "{0} · sunrise {1}, sunset {2}", ns_head_up: "sun up, {0}° high · sets at {1}", ns_cloudy: "{0}% cloud cover",
+    ns_head_before: "sun is still down · rises at {0}", ns_head_set: "the sun has set",
   },
   nl: {
     find_address: "Adres zoeken (PDOK Locatieserver)…", fetch: "Gebouwen en terrein ophalen (BAG, BGT, BRK, AHN4, 3DBAG)…",
@@ -57,6 +66,15 @@ const SSC_I18N = {
     right: "rechts:", right_garden: "zonuren × tuindeel", right_hours: "zonuren", on_21: "op de 21e",
     year_text: "Meeste zon in {0} ({1}), minste in {2} ({3}). Tik op een maand om die dag op alle kaarten te bekijken.", per_quarter: "per kwartier",
     attribution: "Data", refresh: "Kaartdata vernieuwen",
+    t_now: "Nu & straks", ns_today: "Vandaag", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
+    ns_none_today: "vandaag geen zon", ns_none_tomorrow: "morgen geen zon", ns_no_more: "vandaag geen zon meer",
+    ns_now_until: "nu zon, tot {0}", ns_again: "weer om {0}", ns_sun_at: "zon om {0}–{1}", ns_in: "(over {0})",
+    ns_with_clouds: "met verwachte bewolking", ns_patch: "zonvlek tot {0} m de kamer in", ns_no_places: "Geen plekken om te tonen",
+    ns_measured: "gemeten", ns_clear: "onbewolkt (berekend)", ns_pv: "zonnepanelen (geschaald)",
+    ns_chart_today: "Zonnestraling vandaag: gemeten tegenover berekend", ns_chart_tomorrow: "Zonnestraling morgen: berekend en verwachting",
+    ns_sum_today: "{0} van {1} kWh/m² tot nu ({2}%)", ns_sum_clear: "onbewolkt {0} kWh/m²", ns_sum_fc: ", verwacht {0} kWh/m²",
+    ns_head_tomorrow: "{0} · zon op {1}, onder {2}", ns_head_up: "zon op, {0}° hoog · onder om {1}", ns_cloudy: "{0}% bewolkt",
+    ns_head_before: "zon is nog onder · op om {0}", ns_head_set: "zon is onder",
   },
 };
 let SSC_LANG = "en";
@@ -286,6 +304,33 @@ const RZ_CSS = `
   .bron a, .voet a { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,0.6); }
   .voet { margin-top: var(--ha-space-2, 8px); font-size: 10px; color: var(--secondary-text-color); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
   .voet button { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+  .ns-kop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--ha-space-2, 8px); }
+  .ns-knoppen { display: flex; gap: 6px; margin-left: auto; }
+  .ns-rij { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: var(--ha-space-4, 16px); align-items: end; margin-bottom: var(--ha-space-2, 8px); }
+  .ns-naam { display: flex; flex-direction: column; gap: 2px; font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); padding-bottom: 1px; }
+  .ns-naam b { font-weight: 500; }
+  .ns-tekst { margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ns-balk { position: relative; height: 22px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); cursor: pointer; }
+  .ns-balk svg, .ns-grafiek svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ns-nu, .ns-kies { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--primary-text-color); pointer-events: none; }
+  .ns-kies { background: var(--red-color, #e46f5f); }
+  .ns-as { margin-bottom: 0; }
+  .ns-uren { position: relative; height: 16px; font-size: var(--ha-font-size-xs, 11px); color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
+  .ns-uren span { position: absolute; transform: translateX(-50%); }
+  .ns-uren span:first-child { transform: none; } .ns-uren span:last-child { transform: translateX(-100%); }
+  .ns-gekozen { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+  .ns-gekozen b { color: var(--red-color, #e46f5f); font-weight: 500; }
+  .ns-gtitel { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin: var(--ha-space-4, 16px) 0 var(--ha-space-2, 8px); font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); }
+  .ns-grafiek { position: relative; height: 150px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 3%, transparent); cursor: pointer; }
+  .ns-guren { margin-top: 4px; }
+  .legenda i.streep { width: 14px; height: 0; border-top: 2px dashed var(--secondary-text-color); border-radius: 0; vertical-align: 3px; }
+  @container (max-width: 560px) {
+    .ns-rij { grid-template-columns: minmax(0, 1fr); }
+    .ns-naam { flex-direction: row; align-items: baseline; gap: 8px; }
+    .ns-as > div:first-child { display: none; }
+    .ns-tekst { white-space: normal; }
+    .ns-grafiek { height: 120px; }
+  }
 `;
 
 // ---------- gedeelde toestand ----------
@@ -517,7 +562,7 @@ class SunShadowCard extends HTMLElement {
     return {
       schema: [
         { name: "view", required: true, selector: { select: { mode: "dropdown", options: [
-          { value: "3d", label: "3D shadow view" }, { value: "map", label: "Shadow / sun-hours map" }, { value: "day", label: "Day chart" }, { value: "year", label: "Sun calendar" }] } } },
+          { value: "3d", label: "3D shadow view" }, { value: "map", label: "Shadow / sun-hours map" }, { value: "day", label: "Day chart" }, { value: "year", label: "Sun calendar" }, { value: "now", label: "Now & later" }] } } },
         { name: "address", selector: { text: {} } },
         { type: "grid", name: "", schema: [{ name: "latitude", selector: { number: { mode: "box", step: "any" } } }, { name: "longitude", selector: { number: { mode: "box", step: "any" } } }] },
         { name: "radius", selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
@@ -526,17 +571,27 @@ class SunShadowCard extends HTMLElement {
         { type: "expandable", name: "", flatten: true, title: "Advanced", schema: [
           { name: "front_azimuth", selector: { number: { min: 0, max: 359, step: 1, unit_of_measurement: "°", mode: "box" } } },
           { name: "cache_days", selector: { number: { min: 0, max: 365, step: 1, mode: "box" } } }] },
+        { type: "expandable", name: "", flatten: true, title: "Now & later (sensors)", schema: [
+          { name: "irradiance_entity", selector: { entity: { domain: "sensor", device_class: "irradiance" } } },
+          { name: "solar_power_entity", selector: { entity: { domain: "sensor", device_class: "power" } } },
+          { name: "cloud_cover_entity", selector: { entity: { domain: "sensor" } } },
+          { name: "weather_entity", selector: { entity: { domain: "weather" } } }] },
       ],
       computeLabel: (s) => ({ view: "View", address: "Dutch address (optional, default = Home Assistant home location)", latitude: "Latitude", longitude: "Longitude",
         radius: "Radius", title: "Title (empty = default)", trees: "Trees (AHN4)", roads: "Roads and green areas (BGT)", aerial: "Aerial photo",
-        front_azimuth: "Front facade direction (empty = automatic)", cache_days: "Cache map data (days, 0 = off)" }[s.name]),
+        front_azimuth: "Front facade direction (empty = automatic)", cache_days: "Cache map data (days, 0 = off)",
+        irradiance_entity: "Measured irradiance (W/m², optional)", solar_power_entity: "Solar panel power (W, optional)",
+        cloud_cover_entity: "Cloud cover (%, optional)", weather_entity: "Weather forecast (default = first weather entity)" }[s.name]),
     };
   }
   setConfig(c) {
     if (!c) throw new Error("Invalid configuration");
-    const VW = { "3d": "3d", map: "kaart", day: "dag", year: "jaar" };
+    const VW = { "3d": "3d", map: "kaart", day: "dag", year: "jaar", now: "nustraks" };
     this._c = { ...c, weergave: c.view == null ? "kaart" : VW[c.view] || "?", titel: c.title ?? null };
-    if (!["3d", "kaart", "dag", "jaar"].includes(this._c.weergave)) throw new Error("view: 3d, map, day or year");
+    if (!["3d", "kaart", "dag", "jaar", "nustraks"].includes(this._c.weergave)) throw new Error("view: 3d, map, day, year or now");
+    if (c.places != null && !Array.isArray(c.places)) throw new Error("places: list of places");
+    this._nsPlK = JSON.stringify(c.places || null);
+    this._nsStop(); this._nsHist = null; this._nsVerw = null;
     if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); }
     this._opgebouwd = false;
   }
@@ -563,8 +618,9 @@ class SunShadowCard extends HTMLElement {
     if (this._klok) { clearInterval(this._klok); this._klok = null; }
     if (this._ro) { this._ro.disconnect(); this._ro = null; }
     if (!Z.kaarten.size) { Z.speelt = false; }
+    this._nsStop();
   }
-  getCardSize() { return this._c && this._c.weergave === "dag" ? 6 : 9; }
+  getCardSize() { return this._c && (this._c.weergave === "dag" || this._c.weergave === "nustraks") ? 6 : 9; }
   getGridOptions() { return { columns: "full", rows: "auto", min_columns: 6 }; }
   _vernieuw() {
     if (this._laadt) return;
@@ -576,7 +632,7 @@ class SunShadowCard extends HTMLElement {
 
   // SVG-breedte = echte breedte in px, zodat tekst op telefoon en desktop even groot blijft
   _breedte() { const w = (this.shadowRoot.querySelector("ha-card") || this).clientWidth - 32; return Math.max(320, Math.min(1100, w > 0 ? w : 600)); }
-  _titel() { return this._c.titel || tr({ "3d": "t_3d", kaart: "t_map", dag: "t_day", jaar: "t_year" }[this._c.weergave]); }
+  _titel() { return this._c.titel || tr({ "3d": "t_3d", kaart: "t_map", dag: "t_day", jaar: "t_year", nustraks: "t_now" }[this._c.weergave]); }
 
   _teken() {
     if (!this._hass || !this._c) return;
@@ -593,7 +649,7 @@ class SunShadowCard extends HTMLElement {
     if (vb) vb.innerHTML = w === "3d" || w === "kaart" ? "" : tr("attribution") + ": " + sscBron(false);
     if (this._fout) { inh.innerHTML = `<div class="leeg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("not_loaded"))} (${rzEsc(this._fout)})</div>`; this._bouw = null; return; }
     if (!this._d) { inh.innerHTML = `<div class="laden">${rzEsc(tr("loading"))}</div>`; return; }
-    if (w === "3d") this._teken3d(); else if (w === "kaart") this._tekenKaart(); else if (w === "dag") this._tekenDag(); else this._tekenJaar();
+    if (w === "3d") this._teken3d(); else if (w === "kaart") this._tekenKaart(); else if (w === "dag") this._tekenDag(); else if (w === "nustraks") this._tekenNuStraks(); else this._tekenJaar();
   }
 
   // ---------- gedeelde bediening (datum, tijd, afspelen) ----------
@@ -1054,6 +1110,230 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     inh.querySelector("svg").addEventListener("click", (e) => { const r = e.composedPath().find((x) => x.dataset && x.dataset.mo != null); if (r) { Z.datum = new Date(jr, +r.dataset.mo, 21).getTime(); if (Z.tijd == null) Z.tijd = 12 * 60; rzMelden(null); } });
     this.shadowRoot.getElementById("kop").textContent = `${jr} · ${tr("per_quarter")}`;
   }
+
+  // ---------- Now & later ----------
+  // One time bar per place (05–22 h) for today or tomorrow: sun, shade, or sun through bare trees, dimmed by the
+  // cloud cover (measured earlier today, forecast later). Below it the irradiance: measured (optional sensor) against
+  // the computed clear-sky value (Haurwitz), the forecast with clouds (Kasten-Czeplak) and the solar panels (optional,
+  // scaled to the measurement). Places come from the card configuration (`places`), no coordinates are built in.
+  _nsStop() {
+    if (this._nsFc) { const u = this._nsFc; this._nsFc = null; u.then((f) => f && f()).catch(() => {}); }
+    if (this._nsTimer) { clearInterval(this._nsTimer); this._nsTimer = null; }
+  }
+  _nsBron() {
+    const c = this._c, h = this._hass, st = h.states;
+    const weer = c.weather_entity !== undefined ? c.weather_entity : Object.keys(st).find((e) => e.startsWith("weather.")) || null;
+    return { straling: c.irradiance_entity || null, pv: c.solar_power_entity || null, wolk: c.cloud_cover_entity || null, weer };
+  }
+  _nsStart() {
+    const h = this._hass, b = this._nsBron();
+    if (!this._nsFc && h.connection && b.weer && h.states[b.weer]) {
+      this._nsFc = h.connection.subscribeMessage((ev) => { this._nsVerw = ev.forecast || []; if (this._c.weergave === "nustraks") this._teken(); },
+        { type: "weather/subscribe_forecast", forecast_type: "hourly", entity_id: b.weer }).catch(() => { this._nsFc = null; return null; });
+    }
+    if (!this._nsTimer) { this._nsHaal(); this._nsTimer = setInterval(() => { if (!document.hidden) this._nsHaal(); }, 300000); }
+  }
+  async _nsHaal() {
+    const h = this._hass, b = this._nsBron(), nu = Date.now(), van = rzMiddernacht(nu);
+    const ids = [b.straling, b.pv, b.wolk].filter((e) => e && h.states[e]);
+    if (!ids.length) return;
+    try {
+      const r = await h.callWS({ type: "history/history_during_period", start_time: new Date(van).toISOString(), end_time: new Date(nu).toISOString(),
+        entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false });
+      const reeks = (e) => (e ? r[e] || [] : []).map((x) => [1000 * (x.lu ?? x.lc ?? (Date.parse(x.last_updated || x.last_changed) / 1000)), parseFloat(x.s ?? x.state)]).filter((p) => isFinite(p[0]) && isFinite(p[1]));
+      this._nsHist = { dag: van, straling: reeks(b.straling), pv: reeks(b.pv), wolk: reeks(b.wolk) };
+      if (this._c.weergave === "nustraks") this._teken();
+    } catch (e) { this._nsHist = null; }
+  }
+  // places from the configuration; without `places`: terrace, garden, rear facade and front facade (all automatic)
+  _nsPlekken() {
+    const d = this._d;
+    if (d._nsPl && d._nsPlK === this._nsPlK) return d._nsPl;
+    const lijst = Array.isArray(this._c.places) && this._c.places.length ? this._c.places
+      : [{ type: "terrace" }, { type: "garden" }, { type: "rear" }, { type: "front" }];
+    const naamStd = { terrace: tr("Terrace"), garden: tr("Garden"), rear: tr("Rear"), front: tr("Front"), point: tr("chosen_c") };
+    const uit = [];
+    lijst.forEach((q, i) => {
+      const type = q.type || (q.x != null && q.y != null ? "point" : "terrace"), naam = q.name || naamStd[type] || type;
+      const p = { id: "p" + i, naam, type };
+      if (type === "garden") { if (!d.tuin.length) return; uit.push(p); return; }
+      if (type === "front" || type === "rear") {
+        const g = type === "front" ? d.voor : d.achter, h = q.height ?? 1.5, uitM = 0.6;
+        const sx = Math.sin(g.az * RZ_R), sy = Math.cos(g.az * RZ_R), pts = [];
+        // window points spread along the facade edges, 0.6 m in front of the wall
+        const randen = (g.randen || []).map(([ax, ay, cx, cy]) => [ax, ay, cx, cy, Math.hypot(cx - ax, cy - ay)]).filter((r) => r[4] > 1);
+        const L = randen.reduce((a, r) => a + r[4], 0);
+        if (L > 0) { const n = Math.min(7, Math.max(3, Math.round(L / 2))); let acc = 0, k = 0;
+          for (const [ax, ay, cx, cy, l] of randen) { while (k < n && (k + 0.5) * L / n <= acc + l) { const t = ((k + 0.5) * L / n - acc) / l; pts.push([ax + (cx - ax) * t + sx * uitM, ay + (cy - ay) * t + sy * uitM]); k++; } acc += l; } }
+        if (!pts.length) pts.push([g.m[0] + sx * uitM, g.m[1] + sy * uitM]);
+        Object.assign(p, { soort: "raam", az: q.azimuth ?? g.az, h, raam_boven: q.window_top ?? 2.2, punten: pts });
+      } else {
+        // terrace (automatic point) or point/area at x, y metres east/north of the card location
+        const [x0, y0] = type === "terrace" && q.x == null ? d.terras : [Number(q.x) || 0, Number(q.y) || 0];
+        const s = Math.max(0, Math.min(20, Number(q.size) || (type === "terrace" ? 2 : 0))), pts = [];
+        if (s > 0) { const n = s >= 4 ? 4 : 3; for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) pts.push([x0 - s / 2 + (a + 0.5) * s / n, y0 - s / 2 + (b + 0.5) * s / n]); }
+        else pts.push([x0, y0]);
+        Object.assign(p, { soort: q.azimuth != null ? "raam" : "vlak", az: q.azimuth, h: q.height ?? 1.2, raam_boven: q.window_top ?? 2.2, punten: pts });
+      }
+      p.hz = p.punten.map(([x, y]) => rzHorizon(d, x, y, p.h, 2, true)); p.hzG = p.punten.map(([x, y]) => rzHorizon(d, x, y, p.h, 2, false));
+      uit.push(p);
+    });
+    d._nsPlK = this._nsPlK; return (d._nsPl = uit);
+  }
+  // share of the place in the sun (0..1); in winter a spot behind bare trees counts half
+  static nsDeel(d, p, az, el, w) {
+    if (el <= 0.3) return 0;
+    if (p.type === "garden") return rzTuinPct(d, az, el, w) / 100;
+    if (p.soort === "raam" && rzHv(az, p.az) >= 88) return 0;
+    let s = 0;
+    for (let i = 0; i < p.hz.length; i++) { if (el > rzHzBij(p.hz[i], az)) s += 1; else if (w && el > rzHzBij(p.hzG[i], az)) s += 0.5; }
+    return s / Math.max(1, p.hz.length);
+  }
+  _tekenNuStraks() {
+    const inh = this.shadowRoot.getElementById("inhoud"), d = this._d;
+    this._nsStart();
+    const { lat, lon } = rzMoment(this._hass), nuMs = Date.now(), vandaag = rzMiddernacht(nuMs);
+    const morgen = rzMiddernacht(vandaag + 36 * 3600000);
+    if (this._nsDag == null) this._nsDag = 0;
+    const ms = this._nsDag ? morgen : vandaag, isVandaag = !this._nsDag;
+    const nuM = Math.round((nuMs - vandaag) / 60000), t0 = 240, t1 = 1320, st = 5, N = (t1 - t0) / st;
+    const pct = (m) => ((m - t0) / (t1 - t0) * 100).toFixed(3);
+    const w = rzWinter(ms + 12 * 3600000);
+    const pl = this._nsPlekken();
+    const fmtU = (min) => sscNum(Math.round(min / 6) / 10) + " h";
+    // cloud cover per slot: measured (earlier today) or forecast (weather entity), otherwise the latest measurement
+    const hist = this._nsHist && this._nsHist.dag === vandaag ? this._nsHist : null;
+    const laatste = (r, t) => { let v = null; if (r) for (const [ts, x] of r) { if (ts <= t) v = x; else break; } return v; };
+    const verw = (this._nsVerw || []).map((f) => [Date.parse(f.datetime), f.cloud_coverage]).filter((f) => isFinite(f[0]) && f[1] != null);
+    const wolkVerw = (t) => { for (const [ts, v] of verw) if (t >= ts && t < ts + 3600000) return v; return null; };
+    const wolkNu = hist && hist.wolk.length ? hist.wolk[hist.wolk.length - 1][1] : (verw.length ? wolkVerw(nuMs) : null);
+    const wolk = (t) => (isVandaag && t <= nuMs && hist && hist.wolk.length ? laatste(hist.wolk, t) : (wolkVerw(t) ?? (isVandaag ? wolkNu : null)));
+    const slots = [];
+    for (let i = 0; i < N; i++) { const m = t0 + i * st + st / 2, t = ms + m * 60000, p = rzZon(t, lat, lon); slots.push({ m, t, az: p.az, el: p.el, cc: wolk(t) }); }
+    const gekozen = Z.datum != null && Z.tijd != null && rzMiddernacht(Z.datum) === ms ? Z.tijd : null;
+    const kleurZon = "var(--amber-color, #d8b45a)", kleurSchaduw = "color-mix(in srgb, var(--blue-color, #6ca6e8) 34%, transparent)";
+    let rijen = "";
+    const uitTekst = [];
+    for (const p of pl) {
+      let rects = "", tikken = "", zonMin = 0, verwMin = 0, heeftCc = false;
+      const per = []; let start = null;
+      for (const s of slots) {
+        const x = pct(s.m - st / 2), wd = (st / (t1 - t0) * 100 + 0.02).toFixed(3);
+        if (s.el <= 0.3) { if (start != null) { per.push([start, s.m - st / 2]); start = null; } continue; }
+        const f = SunShadowCard.nsDeel(d, p, s.az, s.el, w);
+        if (f <= 0) rects += `<rect x="${x}" y="0" width="${wd}" height="10" fill="${kleurSchaduw}"/>`;
+        else {
+          let a = f >= 0.5 ? 1 : 0.45;
+          if (s.cc != null) a *= 1 - 0.55 * Math.min(100, s.cc) / 100;
+          rects += `<rect x="${x}" y="0" width="${wd}" height="10" fill="${kleurZon}" fill-opacity="${Math.max(0.22, a).toFixed(2)}"/>`;
+        }
+        if (s.cc != null && s.cc >= 60) tikken += `<rect x="${x}" y="0" width="${wd}" height="1.6" fill="var(--secondary-text-color)" fill-opacity="0.7"/>`;
+        if (f >= 0.5) { zonMin += st; if (s.cc != null) { heeftCc = true; verwMin += st * (1 - s.cc / 100); } if (start == null) start = s.m - st / 2; }
+        else if (start != null) { per.push([start, s.m - st / 2]); start = null; }
+      }
+      if (start != null) per.push([start, t1]);
+      let tekst;
+      if (!per.length) tekst = tr(isVandaag ? "ns_none_today" : "ns_none_tomorrow");
+      else if (!isVandaag) tekst = tr("ns_tomorrow") + " " + per.slice(0, 3).map(([a, b]) => rzTijd(a) + "–" + rzTijd(b)).join(", ") + (per.length > 3 ? " …" : "");
+      else {
+        const nu = per.find(([a, b]) => nuM >= a && nuM < b), straks = per.find(([a]) => a > nuM);
+        if (nu) tekst = tr("ns_now_until", rzTijd(nu[1])) + (straks ? " · " + tr("ns_again", rzTijd(straks[0])) : "");
+        else if (straks) tekst = tr("ns_sun_at", rzTijd(straks[0]), rzTijd(straks[1])) + (straks[0] - nuM <= 180 ? " " + tr("ns_in", rzDuur(straks[0] - nuM)) : "");
+        else tekst = tr("ns_no_more");
+      }
+      const uren = fmtU(zonMin) + (heeftCc && zonMin ? ` <span title="${rzEsc(tr("ns_with_clouds"))}">· ≈ ${fmtU(verwMin)}</span>` : "");
+      const nuLijn = isVandaag && nuM >= t0 && nuM <= t1 ? `<div class="ns-nu" style="left:${pct(nuM)}%"></div>` : "";
+      const kies = gekozen != null && gekozen >= t0 && gekozen <= t1 ? `<div class="ns-kies" style="left:${pct(gekozen)}%"></div>` : "";
+      rijen += `<div class="ns-rij"><div class="ns-naam"><b>${rzEsc(p.naam)}</b><span class="sub">${uren}</span></div>
+        <div class="ns-balkvak"><div class="ns-tekst sub">${tekst}</div><div class="ns-balk" data-balk="1"><svg viewBox="0 0 100 10" preserveAspectRatio="none">${rects}${tikken}</svg>${nuLijn}${kies}</div></div></div>`;
+      if (gekozen != null) {
+        const s = rzZon(ms + gekozen * 60000, lat, lon), f = SunShadowCard.nsDeel(d, p, s.az, s.el, w);
+        let t = `${rzEsc(p.naam)} ${Math.round(f * 100)}%`;
+        if (p.soort === "raam" && f > 0 && s.el > 0.5) { const dp = (p.raam_boven || 2.2) / Math.tan(s.el * RZ_R) * Math.cos((s.az - p.az) * RZ_R); t += ` (${tr("ns_patch", sscNum(Math.min(dp, 20)))})`; }
+        uitTekst.push(t);
+      }
+    }
+    if (!pl.length) rijen = `<div class="leeg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("ns_no_places"))}</div>`;
+    const as = []; for (let u = 4; u <= 22; u += 2) as.push(`<span style="left:${pct(u * 60)}%">${String(u).padStart(2, "0")}</span>`);
+    // ---------- irradiance chart ----------
+    const helder = (el) => el <= 0 ? 0 : 1098 * Math.sin(el * RZ_R) * Math.exp(-0.057 / Math.sin(el * RZ_R));   // Haurwitz, W/m²
+    const metWolk = (g, cc) => g * (1 - 0.75 * Math.pow(Math.min(100, cc) / 100, 3.4));                            // Kasten-Czeplak
+    const fijn = []; for (let m = t0; m <= t1; m += 5) { const t = ms + m * 60000, p = rzZon(t, lat, lon); fijn.push({ m, t, g: helder(p.el) }); }
+    const meet = isVandaag && hist ? hist.straling.filter(([t]) => t >= ms + t0 * 60000 - 3600000) : [];
+    // values above 1.3 × clear sky + 80 W/m² are physically impossible (cloud-edge enhancement is ~30% at most);
+    // such spikes (e.g. some weather services report hundreds of W/m² at sunrise) count as the previous value
+    let vorig = 0;
+    const meetPts = meet.map(([t, v]) => { const g = helder(rzZon(t, lat, lon).el); if (v > 1.3 * g + 80) v = vorig; vorig = v; return [(t - ms) / 60000, v]; }).filter(([m]) => m <= t1);
+    let pvPts = [], schaal = null;
+    if (isVandaag && hist && hist.pv.length) {
+      const gem = (r, a, b) => { let s = 0, n = 0; for (const [t, v] of r) if (t >= a && t < b) { s += v; n++; } return n ? s / n : laatste(r, a); };
+      let sm = 0, sp = 0;
+      const meetBij = (t) => { let v = null; for (const [m, x] of meetPts) { if (ms + m * 60000 <= t) v = x; else break; } return v; };
+      const fijnG = (t) => helder(rzZon(t, lat, lon).el);
+      for (const f of fijn) {
+        if (f.t > nuMs) break;
+        const pv = gem(hist.pv, f.t - 150000, f.t + 150000), me = meetBij(f.t);
+        if (pv != null) pvPts.push([f.m, pv]);
+        if (f.g > 30 && pv != null && me != null) { sm += me; sp += pv; }
+      }
+      // without an irradiance sensor the panels are scaled to the clear-sky curve at their best moment
+      if (!meetPts.length && pvPts.length) { const mx = pvPts.reduce((a, q) => (q[1] > a[1] ? q : a), [0, 0]); if (mx[1] > 20) schaal = fijnG(ms + mx[0] * 60000) / mx[1]; }
+      else schaal = sp > 50 ? sm / sp : null;
+    }
+    const verwPts = [];
+    for (const f of fijn) { if (isVandaag && f.t < nuMs - 300000) continue; const cc = wolkVerw(f.t) ?? (isVandaag ? wolkNu : null); if (cc != null) verwPts.push([f.m, metWolk(f.g, cc)]); }
+    let ymax = 50; for (const f of fijn) ymax = Math.max(ymax, f.g); for (const [, v] of meetPts) ymax = Math.max(ymax, v);
+    if (schaal) for (const [, v] of pvPts) ymax = Math.max(ymax, Math.min(v * schaal, 1.4 * ymax));
+    ymax *= 1.06;
+    const GX = (m) => ((Math.max(t0, Math.min(t1, m)) - t0) / (t1 - t0) * 1000).toFixed(1), GY = (v) => (100 - Math.max(0, Math.min(ymax, v)) / ymax * 100).toFixed(2);
+    const lijn = (pts) => pts.map(([m, v], i) => `${i ? "L" : "M"}${GX(m)},${GY(v)}`).join("");
+    let g = "";
+    for (let u = 4; u <= 22; u += 2) g += `<line x1="${GX(u * 60)}" y1="0" x2="${GX(u * 60)}" y2="100" stroke="var(--divider-color)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    if (meetPts.length > 1) {
+      let dpad = ""; meetPts.forEach(([m, v], i) => { dpad += (i ? `L${GX(m)},${GY(meetPts[i - 1][1])}L` : "M") + `${GX(m)},${GY(v)}`; });
+      const eind = Math.min(nuM, t1); dpad += `L${GX(eind)},${GY(meetPts[meetPts.length - 1][1])}`;
+      g += `<path d="${dpad}L${GX(eind)},100L${GX(meetPts[0][0])},100Z" fill="${kleurZon}" fill-opacity="0.45" stroke="${kleurZon}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`;
+    }
+    g += `<path d="${lijn(fijn.map((f) => [f.m, f.g]))}" fill="none" stroke="var(--secondary-text-color)" stroke-width="1.3" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`;
+    if (verwPts.length > 1) g += `<path d="${lijn(verwPts)}" fill="none" stroke="var(--blue-color, #6ca6e8)" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    if (schaal && pvPts.length > 1) g += `<path d="${lijn(pvPts.map(([m, v]) => [m, v * schaal]))}" fill="none" stroke="var(--green-color, #6fbf8a)" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+    if (isVandaag && nuM >= t0 && nuM <= t1) g += `<line x1="${GX(nuM)}" y1="0" x2="${GX(nuM)}" y2="100" stroke="var(--primary-text-color)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    if (gekozen != null) g += `<line x1="${GX(gekozen)}" y1="0" x2="${GX(gekozen)}" y2="100" stroke="var(--red-color, #e46f5f)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    const kwh = (pts) => { let s = 0; for (let i = 1; i < pts.length; i++) s += pts[i - 1][1] * (pts[i][0] - pts[i - 1][0]) / 60 / 1000; return s; };
+    const kHelder = kwh(fijn.map((f) => [f.m, f.g]));
+    let samen;
+    if (isVandaag) {
+      const kMeet = meetPts.length > 1 ? kwh([...meetPts, [Math.min(nuM, t1), meetPts[meetPts.length - 1][1]]]) : null;
+      const kTotNu = kwh(fijn.filter((f) => f.m <= nuM).map((f) => [f.m, f.g]));
+      samen = kMeet != null ? tr("ns_sum_today", sscNum(kMeet, 2), sscNum(kTotNu, 2), Math.round(100 * kMeet / Math.max(0.01, kTotNu))) : tr("ns_sum_clear", sscNum(kHelder, 2));
+    } else samen = tr("ns_sum_clear", sscNum(kHelder, 2)) + (verwPts.length > 1 ? tr("ns_sum_fc", sscNum(kwh(verwPts), 2)) : "");
+    const legenda = [isVandaag && meetPts.length ? `<span><i style="background:${kleurZon};opacity:.7"></i>${tr("ns_measured")}</span>` : "", `<span><i class="streep"></i>${tr("ns_clear")}</span>`,
+      verwPts.length > 1 ? `<span><i style="background:var(--blue-color,#6ca6e8);height:3px"></i>${tr("ns_with_clouds")}</span>` : "", isVandaag && schaal ? `<span><i style="background:var(--green-color,#6fbf8a);height:3px"></i>${tr("ns_pv")}</span>` : ""].join("");
+    const zNu = rzZon(nuMs, lat, lon), dagV = rzDag(vandaag, lat, lon);
+    let kop;
+    if (!isVandaag) { const dm = rzDag(morgen, lat, lon); kop = tr("ns_head_tomorrow", rzDatumTekst(morgen), dm.op != null ? rzTijd(dm.op) : "–", dm.onder != null ? rzTijd(dm.onder) : "–"); }
+    else if (zNu.el > 0) kop = tr("ns_head_up", Math.round(zNu.el), dagV.onder != null ? rzTijd(dagV.onder) : "–") + (wolkNu != null ? " · " + tr("ns_cloudy", Math.round(wolkNu)) : "");
+    else kop = nuM < (dagV.op ?? 0) ? tr("ns_head_before", rzTijd(dagV.op)) : tr("ns_head_set");
+    const gekTekst = gekozen != null ? `<div class="ns-gekozen"><span><b>${rzTijd(gekozen)}</b> ${uitTekst.join(" · ")}</span><button class="k" data-nu="1">${rzEsc(tr("back_now"))}</button></div>` : "";
+    inh.innerHTML = `<div class="ns-kop"><span class="sub">${rzEsc(kop)}</span><span class="ns-knoppen"><button class="k${isVandaag ? " aan" : ""}" data-dag="0">${rzEsc(tr("ns_today"))}</button><button class="k${isVandaag ? "" : " aan"}" data-dag="1">${rzEsc(tr("ns_tomorrow_b"))}</button></span></div>
+      <div class="ns-rijen">${rijen}<div class="ns-rij ns-as"><div></div><div class="ns-uren">${as.join("")}</div></div></div>${gekTekst}
+      <div class="ns-gtitel"><span>${rzEsc(tr(isVandaag ? "ns_chart_today" : "ns_chart_tomorrow"))}</span><span class="sub">${rzEsc(samen)}</span></div>
+      <div class="ns-grafiek" data-grafiek="1"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">${g}</svg></div>
+      <div class="ns-uren ns-guren">${as.join("")}</div>
+      <div class="legenda">${legenda}</div>`;
+    this.shadowRoot.getElementById("kop").textContent = "";
+    inh.querySelector(".ns-knoppen").addEventListener("click", (e) => {
+      const b = e.composedPath().find((x) => x.dataset && x.dataset.dag != null); if (!b) return;
+      this._nsDag = +b.dataset.dag; this._tekenNuStraks();
+    });
+    const kiesTijd = (e, el) => {
+      const r = el.getBoundingClientRect(), mm = t0 + (e.clientX - r.left) / r.width * (t1 - t0);
+      if (mm < t0 || mm > t1) return;
+      Z.datum = ms; Z.tijd = Math.round(mm / 5) * 5; Z.speelt = false; rzMelden(null);
+    };
+    inh.querySelectorAll("[data-balk],[data-grafiek]").forEach((el) => el.addEventListener("click", (e) => kiesTijd(e, el)));
+    const nuKnop = inh.querySelector("[data-nu]"); if (nuKnop) nuKnop.addEventListener("click", () => { Z.datum = null; Z.tijd = null; Z.speelt = false; rzMelden(null); });
+  }
 }
 // kleurverloop zonuren: diepblauw → paars → oranje → geel
 function rzRamp(f) {
@@ -1064,6 +1344,6 @@ function rzRamp(f) {
 if (!customElements.get(SSC_TAG)) customElements.define(SSC_TAG, SunShadowCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === SSC_TAG)) window.customCards.push({ type: SSC_TAG, name: "Sun & Shadow card (NL)", preview: false,
-  description: "3D/2D shadow map, day chart and sun calendar for any Dutch address (PDOK, 3DBAG, AHN4)", documentationURL: "https://github.com/the-cyberspace/sun-shadow-card" });
+  description: "3D/2D shadow map, day chart, sun calendar and now & later for any Dutch address (PDOK, 3DBAG, AHN4)", documentationURL: "https://github.com/the-cyberspace/sun-shadow-card" });
 console.info("%c sun-shadow-card " + SSC_VERSION, "color:#d8b45a");
 })();
