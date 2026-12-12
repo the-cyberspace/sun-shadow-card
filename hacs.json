@@ -1,0 +1,8 @@
+{
+  "name": "Sun & Shadow card (NL)",
+  "filename": "sun-shadow-card.js",
+  "content_in_root": false,
+  "render_readme": true,
+  "homeassistant": "2025.1.0",
+  "country": ["NL"]
+}

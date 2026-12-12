@@ -1,0 +1,49 @@
+# Third-party notices
+
+The MIT licence in [LICENSE](LICENSE) covers the code in this repository. The card bundles **no third-party
+libraries**. It downloads open data at runtime, directly from the services below. That data is not part of this
+repository and keeps its own licence.
+
+## Data
+
+| Data | Provider | Licence | Credit shown by the card |
+|---|---|---|---|
+| 3D buildings, LoD 2.2 ([3DBAG](https://3dbag.nl)) | tudelft3d and 3DGI | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© 3DBAG by tudelft3d and 3DGI", linked to 3dbag.nl |
+| Parcels (BRK Kadastrale kaart) | Kadaster via PDOK | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© Kadaster" |
+| Building footprints (BAG) | Kadaster via PDOK | Public Domain Mark 1.0 | "© Kadaster" |
+| Aerial photo (Luchtfoto Actueel, 8 cm) | Beeldmateriaal Nederland via PDOK | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© Beeldmateriaal Nederland" (while the photo is shown) |
+| Heights (AHN4 DSM/DTM 0.5 m) | Rijkswaterstaat / AHN via PDOK | CC0 1.0 | "AHN" |
+| Roads, paving, green areas (BGT) | via PDOK | CC0 1.0 | "PDOK" |
+| Address search (Locatieserver) | PDOK | CC0 1.0 | "PDOK" |
+
+On the 3D view and the map, the credits sit in the bottom-right corner of the drawing. The day chart and the sun
+calendar show them below the card. Keep these credits visible when you publish screenshots.
+
+## Algorithms
+
+These are published formulas, reimplemented from their descriptions:
+
+- Sun position: NOAA low-precision solar position approximation (about ±0.3°). Refraction uses Sæmundsson's formula.
+- Clear-sky direct irradiance: Meinel & Meinel (1976) air-mass model, with the Kasten & Young (1989) air mass.
+- WGS84 → RD New (EPSG:28992): the polynomial approximation of Schreutelkamp & Strang van Hees (about ±1 m).
+- Polygon clipping: Sutherland–Hodgman.
+- Point in polygon: the crossing test published by W. Randolph Franklin (PNPOLY). The original notice follows:
+
+  > Copyright (c) 1970-2003, Wm. Randolph Franklin
+  >
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+  > documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+  > the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+  > to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+  > 1. Redistributions of source code must retain the above copyright notice, this list of conditions and the
+  >    following disclaimers.
+  > 2. Redistributions in binary form must reproduce the above copyright notice in the documentation and/or other
+  >    materials provided with the distribution.
+  > 3. The name of W. Randolph Franklin may not be used to endorse or promote products derived from this Software
+  >    without specific prior written permission.
+  >
+  > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+  > TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+  > THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+  > CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  > DEALINGS IN THE SOFTWARE.

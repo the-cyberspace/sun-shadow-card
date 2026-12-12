@@ -1,4 +1,3 @@
 node_modules/
-dist/
-info.json
 *.local.*
+.DS_Store
