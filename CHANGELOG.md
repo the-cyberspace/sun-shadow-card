@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — 2026-12-12
+
+- Visual editor: the advanced options (front facade direction, cache days) are stored at the top level of the card configuration.
+
 ## 0.1.0 — 2026-12-12
 
 First release.

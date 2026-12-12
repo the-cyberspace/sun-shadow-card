@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.1.0";
+const SSC_VERSION = "0.1.1";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -523,7 +523,7 @@ class SunShadowCard extends HTMLElement {
         { name: "radius", selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
         { name: "title", selector: { text: {} } },
         { type: "expandable", name: "layers", title: "Layers", schema: [{ name: "trees", selector: { boolean: {} } }, { name: "roads", selector: { boolean: {} } }, { name: "aerial", selector: { boolean: {} } }] },
-        { type: "expandable", name: "", title: "Advanced", schema: [
+        { type: "expandable", name: "", flatten: true, title: "Advanced", schema: [
           { name: "front_azimuth", selector: { number: { min: 0, max: 359, step: 1, unit_of_measurement: "°", mode: "box" } } },
           { name: "cache_days", selector: { number: { min: 0, max: 365, step: 1, mode: "box" } } }] },
       ],
