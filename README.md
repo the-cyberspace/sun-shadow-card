@@ -15,6 +15,38 @@ A Home Assistant dashboard card that shows **sun and shadow around any building 
 Everything is computed in your browser from open Dutch government and university data. There is no backend, no API
 key and no account. The card only works for locations in the Netherlands.
 
+## What you can do with it
+
+- **Plan your garden and terrace:** see at a glance when the terrace, the garden and each facade get direct sun, on
+  any day of the year.
+- **Automate sun screens and shutters:** read from the card from which direction and at which height the sun reaches
+  a window, and use those numbers in an automation (see [Automations](#automations-sun-screens-and-shutters)).
+- **Decide when to sit outside:** "Now & later" shows whether a spot has sun now and until when, today and tomorrow.
+
+![3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location), 21 June at 16:00](docs/images/3d-view-and-shadow-map.png)
+
+![Day chart and sun calendar for the same location: sun on the terrace, garden and facades through the day and per month](docs/images/day-chart-and-sun-calendar.png)
+
+The views above, as YAML (two cards; all cards on a page share the chosen date and time):
+
+```yaml
+type: vertical-stack
+cards:
+  - type: custom:sun-shadow-card
+    latitude: 52.01155
+    longitude: 4.71076
+    view: 3d
+  - type: custom:sun-shadow-card
+    latitude: 52.01155
+    longitude: 4.71076
+    view: day
+```
+
+Leave out `latitude` and `longitude` to use your Home Assistant home location, or use `address: "Street 1, Town"`.
+
+**Wat kun je ermee?** Zien wanneer je terras, tuin en gevels zon krijgen (elke dag van het jaar), de getallen
+gebruiken voor automatiseringen van zonnescherm en rolluiken, en zien of een plek nu zon heeft en tot wanneer.
+
 ![Demo at a public location (Gouda town hall)](docs/demo.png)
 
 ## Installation
