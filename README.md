@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-dark.png">
-  <img src="docs/images/icon-light.png" alt="Sun &amp; Shadow card icon: a sun and a house casting its shadow" width="96">
+  <img src="docs/images/icon-light.png" alt="Sun &amp; Shadow card icon: a sun, a house front and its shadow" width="96">
 </picture>
 
 A Home Assistant dashboard card that shows **sun and shadow around any building in the Netherlands**:
@@ -67,6 +67,8 @@ Screenshots from a clean Home Assistant 2026.12 test instance, with public demo 
 *The visual card editor with a live preview.*
 
 ## Installation
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=sun-shadow-card&category=plugin)
 
 ### Home Assistant Marketplace
 
