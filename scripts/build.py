@@ -22,7 +22,7 @@ if "--tag" in sys.argv:
         fail.append(f"tag {tag} does not match SSC_VERSION {version}")
 
 # required data credits must stay in the card
-for credit in ["© 3DBAG by tudelft3d and 3DGI", "https://3dbag.nl", "© Kadaster", "© Beeldmateriaal Nederland"]:
+for credit in ["© 3DBAG by tudelft3d and 3DGI", "https://docs.3dbag.nl/en/copyright/", "© Kadaster", "© Beeldmateriaal Nederland"]:
     if credit not in code:
         fail.append(f"attribution missing: {credit}")
 

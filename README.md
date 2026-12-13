@@ -126,16 +126,27 @@ cache_days: 30
 
 ## Privacy
 
-Without `address` or `latitude`/`longitude`, the card uses the home location from Home Assistant. The browser then
-sends coordinates around your home to PDOK and 3DBAG (public Dutch government and university services). No other
-data is sent, and nothing goes to the author of this card. Screenshots of the card show your house and garden, so be
-careful when you share them.
+Your browser fetches the map data directly from PDOK (run by the Dutch Kadaster) and 3DBAG (TU Delft / 3DGI). These
+requests contain:
+
+- a bounding box in RD coordinates around the card location. Without `address` or `latitude`/`longitude` that is
+  the home location from Home Assistant, so the services can see roughly where your home is;
+- the address you entered, when you use `address` (sent to the PDOK Locatieserver);
+- like any web request, your IP address and browser type;
+- the origin of your Home Assistant page (for example `http://homeassistant.local:8123`), never the path. PDOK asks
+  every client to send a referrer so it can tell applications apart. Home Assistant normally sends none, so the card
+  sends only the origin.
+
+Nothing else is sent: no entity states, no account data and no telemetry. Nothing goes to the author of this card.
+The computed model and the aerial photo are stored only in your own browser (IndexedDB, `cache_days`). Screenshots
+of the card show your house and garden, so be careful when you share them.
 
 ## Data usage
 
-The first view of a location downloads about 1.1 MB. After that, the computed model (about 170 kB) is reused from
-the browser cache for 30 days. A reload costs about 40 kB (aerial photo only), and a page left open uses no data.
-See [docs/data-usage.md](docs/data-usage.md) for the measurements.
+The first view of a location downloads about 1.1 MB in 10 requests. After that, the computed model (about 170 kB)
+and the aerial photo are reused from the browser for 30 days, so a reload or a new tab costs nothing. A page left open
+uses no data. After a failed download the card waits (1, 2, 4 … up to 60 minutes) before it tries again, and in the
+card editor it waits until you stop typing. See [docs/data-usage.md](docs/data-usage.md) for the measurements.
 
 ## How it works
 
@@ -158,9 +169,13 @@ See [docs/data-usage.md](docs/data-usage.md) for the measurements.
 | Roads, paving, green areas | BGT via PDOK | CC0 |
 | Heights and trees | AHN4 0.5 m via PDOK WCS | CC0 |
 | Aerial photo | © Beeldmateriaal Nederland via PDOK | CC BY 4.0 |
-| Address search | PDOK Locatieserver | CC0 |
+| Address search | PDOK Locatieserver | open service (coordinates only) |
 
-The card shows these credits on every view. Keep them visible in screenshots. All services send
+The card shows these credits on every view; "Data" links to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which
+lists the licences and how the card changes the data. Keep the credits visible in screenshots.
+
+This card is an independent project. It is not made, endorsed or supported by PDOK, Kadaster, Beeldmateriaal
+Nederland, Rijkswaterstaat / AHN, TU Delft, 3DGI or the Home Assistant project. All services send
 `Access-Control-Allow-Origin: *`, so the browser can call them directly. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details. The card bundles no third-party libraries.
 

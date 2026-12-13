@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.1 — unreleased
+
+- Network etiquette: after a failed download the card no longer retries on every Home Assistant state update; it
+  waits 1, 2, 4 … up to 60 minutes ("Refresh map data" retries at once). In the card editor it waits until you stop
+  typing an address (a 20-character address went from about 150 requests to 11).
+- 3DBAG is fetched 100 buildings per request (was 10): about 2 requests instead of 13, and no cut-off above 200
+  buildings.
+- The aerial photo is kept in IndexedDB for `cache_days`: a reload or new tab downloads nothing.
+- Requests to PDOK and 3DBAG send the origin of the Home Assistant page as referrer, as PDOK asks of every client.
+- Credits: the 3DBAG credit links to the 3DBAG copyright page; "Data" links to THIRD_PARTY_NOTICES.md (licences and
+  changes to the data). The PNPOLY notice is also in the card file.
+- Accessibility: visible keyboard focus, labels for the date and time controls, `aria-pressed` on toggle buttons and
+  names for the 3D view and the map.
+
 ## 0.2.0 — 2026-12-12
 
 - New view `now` ("Now & later"): a time bar per place for today or tomorrow with sun, shade and sun through bare

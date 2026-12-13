@@ -8,16 +8,27 @@ repository and keeps its own licence.
 
 | Data | Provider | Licence | Credit shown by the card |
 |---|---|---|---|
-| 3D buildings, LoD 2.2 ([3DBAG](https://3dbag.nl)) | tudelft3d and 3DGI | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© 3DBAG by tudelft3d and 3DGI", linked to 3dbag.nl |
+| 3D buildings, LoD 2.2 ([3DBAG](https://3dbag.nl)) | 3D geoinformation research group (TU Delft) and 3DGI | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© 3DBAG by tudelft3d and 3DGI", linked to the [3DBAG copyright page](https://docs.3dbag.nl/en/copyright/) |
 | Parcels (BRK Kadastrale kaart) | Kadaster via PDOK | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© Kadaster" |
-| Building footprints (BAG) | Kadaster via PDOK | Public Domain Mark 1.0 | "© Kadaster" |
-| Aerial photo (Luchtfoto Actueel, 8 cm) | Beeldmateriaal Nederland via PDOK | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | "© Beeldmateriaal Nederland" (while the photo is shown) |
-| Heights (AHN4 DSM/DTM 0.5 m) | Rijkswaterstaat / AHN via PDOK | CC0 1.0 | "AHN" |
-| Roads, paving, green areas (BGT) | via PDOK | CC0 1.0 | "PDOK" |
-| Address search (Locatieserver) | PDOK | CC0 1.0 | "PDOK" |
+| Building footprints (BAG) | Kadaster via PDOK | [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/) | "© Kadaster" (shared with BRK) |
+| Aerial photo (Luchtfoto Actueel, 8 cm) | Beeldmateriaal Nederland via PDOK | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ("Naamsvermelding verplicht, Beeldmateriaal.nl") | "© Beeldmateriaal Nederland" (while the photo is shown) |
+| Heights (AHN4 DSM/DTM 0.5 m) | Rijkswaterstaat / AHN via PDOK | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | "AHN" |
+| Roads, paving, green areas (BGT) | via PDOK | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | "PDOK" |
+| Address search (PDOK Locatieserver, only when `address` is set) | PDOK | open, free service; only the coordinates of the address are used | "PDOK" |
 
-On the 3D view and the map, the credits sit in the bottom-right corner of the drawing. The day chart and the sun
-calendar show them below the card. Keep these credits visible when you publish screenshots.
+On the 3D view and the map, the credits sit in the bottom-right corner of the drawing. The day chart, the sun
+calendar and "now & later" show them below the card. The word "Data" in the credits links to this file. Keep these
+credits visible when you publish screenshots.
+
+**Changes to the data.** The card does not redistribute the data unchanged. In your browser it crops the data to the
+chosen radius, converts coordinates, simplifies 3DBAG roofs and walls, derives a 1 m height raster and tree mask from
+AHN4 (DSM minus DTM), and combines everything into shadow and sun-hour maps. The computed model and the aerial photo
+are kept in the browser (IndexedDB) for `cache_days`. The data is provided "as is" by its licensors, without
+warranties; see the licences linked above.
+
+**No endorsement.** This card is an independent project. It is not made, endorsed or supported by PDOK, Kadaster,
+Beeldmateriaal Nederland, Rijkswaterstaat / AHN, TU Delft, 3DGI or the Home Assistant project. Their names are used
+only to credit the data.
 
 ## Algorithms
 

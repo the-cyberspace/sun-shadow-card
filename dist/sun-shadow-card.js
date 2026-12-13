@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.0";
+const SSC_VERSION = "0.2.1";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -34,7 +34,7 @@ const SSC_I18N = {
     leg_year_sun: "sun", leg_year_garden: " (darker = larger part of the garden)", leg_year_shade: "sun up, but shade here",
     right: "right:", right_garden: "sun hours × garden share", right_hours: "sun hours", on_21: "on the 21st",
     year_text: "Most sun in {0} ({1}), least in {2} ({3}). Tap a month to view that day on all cards.", per_quarter: "per 15 minutes",
-    attribution: "Data", refresh: "Refresh map data",
+    attribution: "Data", licences: "Licences and changes to the data", a_date: "Date", a_time: "Time of day", refresh: "Refresh map data",
     t_now: "Now & later", ns_today: "Today", ns_tomorrow_b: "Tomorrow", ns_tomorrow: "tomorrow",
     ns_none_today: "no sun today", ns_none_tomorrow: "no sun tomorrow", ns_no_more: "no more sun today",
     ns_now_until: "sun now, until {0}", ns_again: "again at {0}", ns_sun_at: "sun {0}–{1}", ns_in: "(in {0})",
@@ -65,7 +65,7 @@ const SSC_I18N = {
     leg_year_sun: "zon", leg_year_garden: " (donkerder = groter deel van de tuin)", leg_year_shade: "zon op, maar hier schaduw",
     right: "rechts:", right_garden: "zonuren × tuindeel", right_hours: "zonuren", on_21: "op de 21e",
     year_text: "Meeste zon in {0} ({1}), minste in {2} ({3}). Tik op een maand om die dag op alle kaarten te bekijken.", per_quarter: "per kwartier",
-    attribution: "Data", refresh: "Kaartdata vernieuwen",
+    attribution: "Data", licences: "Licenties en bewerkingen van de data", a_date: "Datum", a_time: "Tijdstip", refresh: "Kaartdata vernieuwen",
     t_now: "Nu & straks", ns_today: "Vandaag", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
     ns_none_today: "vandaag geen zon", ns_none_tomorrow: "morgen geen zon", ns_no_more: "vandaag geen zon meer",
     ns_now_until: "nu zon, tot {0}", ns_again: "weer om {0}", ns_sun_at: "zon om {0}–{1}", ns_in: "(over {0})",
@@ -94,7 +94,10 @@ function zsRd(lat, lon) {
   for (const [p, q, c] of S) y += c * dp ** p * dl ** q;
   return [x, y];
 }
-async function zsJson(u) { const r = await fetch(u, { headers: { Accept: "application/geo+json, application/json" } }); if (!r.ok) throw new Error(r.status + " " + u.split("?")[0]); return r.json(); }
+// PDOK asks every client to send a Referer (PDOK PDC afnemers, section 5.2). Home Assistant serves its pages with
+// "Referrer-Policy: no-referrer", so the card sends only the origin of the Home Assistant page (never the path).
+const SSC_FETCH = { referrerPolicy: "strict-origin-when-cross-origin" };
+async function zsJson(u) { const r = await fetch(u, { ...SSC_FETCH, headers: { Accept: "application/geo+json, application/json" } }); if (!r.ok) throw new Error(r.status + " " + u.split("?")[0]); return r.json(); }
 async function zsOgc(base, col, X0, Y0, r) {
   let u = `${base}/collections/${col}/items?bbox=${X0 - r},${Y0 - r},${X0 + r},${Y0 + r}&bbox-crs=${ZS_CRS}&crs=${ZS_CRS}&limit=1000&f=json`, out = [];
   for (let i = 0; u && i < 20; i++) { const d = await zsJson(u); out = out.concat(d.features || []); u = ((d.links || []).find((l) => l.rel === "next") || {}).href; }
@@ -102,7 +105,7 @@ async function zsOgc(base, col, X0, Y0, r) {
 }
 // AHN4 GeoTIFF (float32, deflate, predictor 3, strips) → {W, H, v: Float32Array, x0, y0, px}
 async function zsTiff(u) {
-  const resp = await fetch(u); if (!resp.ok) throw new Error(resp.status + " AHN4 WCS");
+  const resp = await fetch(u, SSC_FETCH); if (!resp.ok) throw new Error(resp.status + " AHN4 WCS");
   const b = new Uint8Array(await resp.arrayBuffer()), dv = new DataView(b.buffer), le = b[0] === 0x49;
   const u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le), f64 = (o) => dv.getFloat64(o, le);
   const ifd = u32(4), n = u16(ifd), T = {};
@@ -132,6 +135,8 @@ async function zsTiff(u) {
 const zsPlat = (p) => { const o = []; for (const q of p) o.push(Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10); return o; };
 const zsOpp = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
 const zsRingen = (g) => !g ? [] : g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [];
+// Point in polygon: crossing test after PNPOLY, Copyright (c) 1970-2003, Wm. Randolph Franklin, used under its
+// permissive licence (full notice in THIRD_PARTY_NOTICES.md).
 function zsBinnenP(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
 function zsKnip(p, R) {   // Sutherland-Hodgman op het vierkant [-R, R]
   for (const [as, t] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
@@ -173,7 +178,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
     lagen.roads ? zsOgc(bgt, "begroeidterreindeel", X0, Y0, r2d + 10).catch(() => []) : [],
     lagen.roads ? zsOgc(bgt, "onbegroeidterreindeel", X0, Y0, r2d + 10).catch(() => []) : [],
     ahn("dsm_05m"), ahn("dtm_05m"),
-    (async () => { let u = `https://api.3dbag.nl/collections/pand/items?bbox=${X0 - r2d},${Y0 - r2d},${X0 + r2d},${Y0 + r2d}`, f = [];
+    (async () => { let u = `https://api.3dbag.nl/collections/pand/items?bbox=${X0 - r2d},${Y0 - r2d},${X0 + r2d},${Y0 + r2d}&limit=100`, f = [];
       for (let i = 0; u && i < 20; i++) { const d = await zsJson(u); for (const x of d.features) x._t = d.metadata.transform; f = f.concat(d.features); u = ((d.links || []).find((l) => l.rel === "next") || {}).href; } return f; })(),
   ]);
 
@@ -289,6 +294,7 @@ const RZ_CSS = `
   button.k, input.k { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--divider-color); background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); color: var(--primary-text-color); font: inherit; font-size: var(--ha-font-size-s, 13px); cursor: pointer; box-sizing: border-box; }
   button.k.aan { background: color-mix(in srgb, var(--amber-color, #d4a24c) 22%, transparent); border-color: color-mix(in srgb, var(--amber-color, #d4a24c) 60%, transparent); }
   button.k ha-icon { --mdc-icon-size: 18px; pointer-events: none; }
+  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
   input.k[type=date] { color-scheme: light dark; padding: 0 8px; }
   input[type=range] { flex: 1; min-width: 140px; accent-color: var(--amber-color, #d4a24c); }
   .uitleg { margin-top: var(--ha-space-3, 12px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); line-height: 1.5; }
@@ -366,26 +372,45 @@ const rzEsc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", 
 // One build per location per page (memory) and per browser (IndexedDB, default 30 days), so the open data
 // services are not asked again on every page view. Only the compact model is stored (about 170 kB at radius 60 m).
 const RZ_CACHE = new Map(), SSC_LF = new Map();
-const SSC_DB = "sun-shadow-card", SSC_STORE = "models";
+const SSC_DB = "sun-shadow-card", SSC_STORE = "models", SSC_LFSTORE = "aerial";
+let SSC_DBP = null;
 function sscDb() {
   if (!window.indexedDB) return Promise.resolve(null);
-  return new Promise((ok) => { try { const q = indexedDB.open(SSC_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(SSC_STORE); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  if (!SSC_DBP) SSC_DBP = new Promise((ok) => { try { const q = indexedDB.open(SSC_DB, 2);
+    q.onupgradeneeded = () => { for (const n of [SSC_STORE, SSC_LFSTORE]) if (!q.result.objectStoreNames.contains(n)) q.result.createObjectStore(n); };
+    q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); q.onblocked = () => ok(null); } catch (e) { ok(null); } });
+  return SSC_DBP;
 }
-async function sscGet(k) {
+async function sscGet(k, store = SSC_STORE) {
   const db = await sscDb(); if (!db) return null;
-  return new Promise((ok) => { try { const q = db.transaction(SSC_STORE).objectStore(SSC_STORE).get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
+  return new Promise((ok) => { try { const q = db.transaction(store).objectStore(store).get(k); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); } catch (e) { ok(null); } });
 }
-async function sscPut(k, v) {
+async function sscPut(k, v, store = SSC_STORE, max = 8) {
   const db = await sscDb(); if (!db) return;
-  try { const tx = db.transaction(SSC_STORE, "readwrite"), st = tx.objectStore(SSC_STORE); st.put(v, k);
-    // keep at most 8 locations: drop the oldest
-    const all = st.getAllKeys(); all.onsuccess = () => { if (all.result.length > 8) { const g = st.getAll(); g.onsuccess = () => { const lst = all.result.map((key, i) => [key, (g.result[i] || {}).t || 0]).sort((x, y) => x[1] - y[1]); for (const [key] of lst.slice(0, lst.length - 8)) st.delete(key); }; } };
+  try { const tx = db.transaction(store, "readwrite"), st = tx.objectStore(store); st.put(v, k);
+    // keep at most `max` entries (8 locations, 24 aerial photos): drop the oldest
+    const all = st.getAllKeys(); all.onsuccess = () => { if (all.result.length > max) { const g = st.getAll(); g.onsuccess = () => { const lst = all.result.map((key, i) => [key, (g.result[i] || {}).t || 0]).sort((x, y) => x[1] - y[1]); for (const [key] of lst.slice(0, lst.length - max)) st.delete(key); }; } };
   } catch (e) { /* private mode or quota: memory cache only */ }
 }
+// Aerial photo: the WMS sends no cache headers, so the card keeps each photo in IndexedDB for cache_days.
+async function sscLfBron(url, dagen) {
+  if (dagen > 0) { const o = await sscGet(url, SSC_LFSTORE); if (o && o.b && Date.now() - (o.t || 0) < dagen * 86400000) return URL.createObjectURL(o.b); }
+  try {
+    const r = await fetch(url, SSC_FETCH); if (!r.ok) throw new Error(r.status);
+    const b = await r.blob(); if (!/^image\//.test(b.type)) throw new Error(b.type);
+    if (dagen > 0) sscPut(url, { t: Date.now(), b }, SSC_LFSTORE, 24);
+    return URL.createObjectURL(b);
+  } catch (e) { return null; }
+}
+// After a failed build the card waits before it asks the services again (1, 2, 4 ... max 60 minutes). Without this,
+// every hass update (every state change in the house) would start a new build. "Refresh map data" retries at once.
+const SSC_ERR = new Map();
 function rzLaad(hass, c, voortgang, vers = false) {
   const plek = c.address || c.latitude != null ? 0 : [hass.config.latitude, hass.config.longitude];
   const k = JSON.stringify([c.address, c.latitude, c.longitude, c.radius, c.layers, c.terrace, c.front_azimuth, plek]);
-  if (vers) RZ_CACHE.delete(k);
+  if (vers) { RZ_CACHE.delete(k); SSC_ERR.delete(k); }
+  const fout = SSC_ERR.get(k);
+  if (fout && !RZ_CACHE.has(k) && Date.now() - fout.t < Math.min(3600000, 60000 * 2 ** (fout.n - 1))) return Promise.reject(fout.e);
   if (!RZ_CACHE.has(k)) {
     const dagen = c.cache_days ?? 30, dbk = "v1:" + k;
     const p = (async () => {
@@ -397,7 +422,8 @@ function rzLaad(hass, c, voortgang, vers = false) {
       if (dagen > 0) sscPut(dbk, d);
       return d;
     })();
-    RZ_CACHE.set(k, p.then((d) => rzBereid(JSON.parse(JSON.stringify(d)))).catch((e) => { RZ_CACHE.delete(k); throw e; }));
+    RZ_CACHE.set(k, p.then((d) => { SSC_ERR.delete(k); return rzBereid(JSON.parse(JSON.stringify(d))); })
+      .catch((e) => { RZ_CACHE.delete(k); SSC_ERR.set(k, { t: Date.now(), n: ((SSC_ERR.get(k) || {}).n || 0) + 1, e }); throw e; }));
   }
   return RZ_CACHE.get(k);
 }
@@ -545,15 +571,19 @@ function rzPeriodes(d, dag, doel) {
 }
 const rzPerTekst = (per) => per.length ? per.map(([a, b]) => rzTijd(a) + "–" + rzTijd(b)).join(", ") : tr("no_sun");
 
-// required credits (3DBAG: "© 3DBAG by tudelft3d and 3DGI" with a link; Kadaster and Beeldmateriaal Nederland: CC BY 4.0)
+// required credits. 3DBAG asks for "© 3DBAG by tudelft3d and 3DGI" linked to its copyright page; Kadaster (BRK) and
+// Beeldmateriaal Nederland are CC BY 4.0. "Data" links to THIRD_PARTY_NOTICES.md: licences, links and how the card
+// changes the data (CC BY 4.0 section 3(a): credit, licence link and an indication of modifications).
+const SSC_NOTICES = "https://github.com/the-cyberspace/sun-shadow-card/blob/main/THIRD_PARTY_NOTICES.md";
 const SSC_A = {
-  bag3d: '<a href="https://3dbag.nl" target="_blank" rel="noopener">© 3DBAG by tudelft3d and 3DGI</a>',
+  bag3d: '<a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">© 3DBAG by tudelft3d and 3DGI</a>',
   kadaster: '<a href="https://www.kadaster.nl" target="_blank" rel="noopener">© Kadaster</a>',
   lucht: '<a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener">© Beeldmateriaal Nederland</a>',
   ahn: '<a href="https://www.ahn.nl" target="_blank" rel="noopener">AHN</a>',
   pdok: '<a href="https://www.pdok.nl" target="_blank" rel="noopener">PDOK</a>',
 };
-const sscBron = (lucht) => [SSC_A.bag3d, SSC_A.kadaster, SSC_A.ahn, lucht ? SSC_A.lucht : null, SSC_A.pdok].filter(Boolean).join(" · ");
+const sscData = () => `<a href="${SSC_NOTICES}" target="_blank" rel="noopener" title="${rzEsc(tr("licences"))}">${rzEsc(tr("attribution"))}</a>`;
+const sscBron = (lucht, label) => (label ? sscData() + ": " : "") + [SSC_A.bag3d, SSC_A.kadaster, SSC_A.ahn, lucht ? SSC_A.lucht : null, SSC_A.pdok].filter(Boolean).join(" · ");
 
 // ---------- the card ----------
 class SunShadowCard extends HTMLElement {
@@ -590,6 +620,10 @@ class SunShadowCard extends HTMLElement {
     this._c = { ...c, weergave: c.view == null ? "kaart" : VW[c.view] || "?", titel: c.title ?? null };
     if (!["3d", "kaart", "dag", "jaar", "nustraks"].includes(this._c.weergave)) throw new Error("view: 3d, map, day, year or now");
     if (c.places != null && !Array.isArray(c.places)) throw new Error("places: list of places");
+    // a new location (e.g. typing an address in the editor): drop the old model; loads wait until typing stops
+    const lk = JSON.stringify([c.address, c.latitude, c.longitude, c.radius, c.layers, c.terrace, c.front_azimuth]);
+    if (this._lk !== undefined && this._lk !== lk) { this._d = null; this._fout = null; }
+    this._lk = lk; this._cfgT = Date.now(); this._cfgN = (this._cfgN || 0) + 1;
     this._nsPlK = JSON.stringify(c.places || null);
     this._nsStop(); this._nsHist = null; this._nsVerw = null;
     if (!this.shadowRoot) { this.attachShadow({ mode: "open" }); }
@@ -599,10 +633,17 @@ class SunShadowCard extends HTMLElement {
     const oud = this._hass; this._hass = h;
     const taal = String(this._c.language || (h.locale && h.locale.language) || h.language || "en").slice(0, 2);
     SSC_LANG = SSC_I18N[taal] ? taal : "en";
-    if (!this._d && !this._laadt) {
-      this._laadt = true;
-      rzLaad(h, this._c, (t) => { const l = this.shadowRoot && this.shadowRoot.querySelector(".laden"); if (l) l.textContent = t; }).then((d) => { this._d = d; this._fout = null; this._teken(); })
-        .catch((e) => { this._fout = String(e.message || e); this._teken(); }).finally(() => { this._laadt = false; });
+    // In the card editor every keystroke is a new config: wait 1.5 s after the last change before loading.
+    // (HA sets `preview` after the first hass, so the first load always waits one short tick.)
+    const wacht = !this._tik ? 60 : this.preview || this._cfgN > 1 ? 1500 - (Date.now() - (this._cfgT || 0)) : 0;
+    this._tik = true;
+    if (!this._d && !this._laadt && wacht > 0) { clearTimeout(this._tm); this._tm = setTimeout(() => { if (this.isConnected && this._hass) this.hass = this._hass; }, wacht + 20); }
+    else if (!this._d && !this._laadt) {
+      this._laadt = true; const lk = this._lk;
+      rzLaad(h, this._c, (t) => { const l = this.shadowRoot && this.shadowRoot.querySelector(".laden"); if (l) l.textContent = t; })
+        .then((d) => { if (lk === this._lk) { this._d = d; this._fout = null; } this._teken(); })
+        .catch((e) => { if (lk === this._lk) this._fout = String(e.message || e); this._teken(); })
+        .finally(() => { this._laadt = false; if (lk !== this._lk && this._hass && this.isConnected) this.hass = this._hass; });
     }
     if (!this._opgebouwd) this._teken();
     // alleen bij 'nu' en hooguit eens per minuut opnieuw tekenen als de zon verschuift
@@ -646,7 +687,7 @@ class SunShadowCard extends HTMLElement {
     const inh = sr.getElementById("inhoud");
     const vb = sr.querySelector(".vb"), w = this._c.weergave;
     // credits: on the 3D view and map they sit in the bottom-right corner of the drawing, otherwise below the card
-    if (vb) vb.innerHTML = w === "3d" || w === "kaart" ? "" : tr("attribution") + ": " + sscBron(false);
+    if (vb) vb.innerHTML = w === "3d" || w === "kaart" ? "" : sscBron(false, true);
     if (this._fout) { inh.innerHTML = `<div class="leeg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("not_loaded"))} (${rzEsc(this._fout)})</div>`; this._bouw = null; return; }
     if (!this._d) { inh.innerHTML = `<div class="laden">${rzEsc(tr("loading"))}</div>`; return; }
     if (w === "3d") this._teken3d(); else if (w === "kaart") this._tekenKaart(); else if (w === "dag") this._tekenDag(); else if (w === "nustraks") this._tekenNuStraks(); else this._tekenJaar();
@@ -658,11 +699,11 @@ class SunShadowCard extends HTMLElement {
     const sMin = dag.op ?? 360, sMax = dag.onder ?? 1080;
     const jr = new Date().getFullYear();
     const snel = ["03-21", "06-21", "09-21", "12-21"].map((q) => [sscDate(new Date(jr, +q.slice(0, 2) - 1, 21).getTime(), { day: "numeric", month: "short" }), q]);
-    const html = `<div class="rij b1"><input class="k" type="date" value="${rzIso(m.ms)}">
+    const html = `<div class="rij b1"><input class="k" type="date" aria-label="${rzEsc(tr("a_date"))}" value="${rzIso(m.ms)}">
       ${snel.map(([t, d]) => `<button class="k${Z.datum != null && rzIso(Z.datum) === jr + "-" + d ? " aan" : ""}" data-d="${jr}-${d}">${t}</button>`).join("")}
       <button class="k${m.nu ? " aan" : ""}" data-nu="1" title="${tr("back_now")}">${tr("now")}</button></div>
       <div class="rij b2"><button class="k" data-speel="1" title="${tr("play")}"><ha-icon icon="${Z.speelt ? "mdi:pause" : "mdi:play"}"></ha-icon></button>
-      <input type="range" min="${sMin}" max="${sMax}" step="5" value="${Math.min(sMax, Math.max(sMin, m.tm))}">
+      <input type="range" aria-label="${rzEsc(tr("a_time"))}" min="${sMin}" max="${sMax}" step="5" value="${Math.min(sMax, Math.max(sMin, m.tm))}">
       <span class="sub tijd">${rzTijd(m.tm)}</span></div>`;
     let el = inh.querySelector(".bed");
     if (!el) {
@@ -710,7 +751,7 @@ class SunShadowCard extends HTMLElement {
   _teken3d() {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d;
     if (!inh.querySelector(".vlak")) {
-      inh.innerHTML = `<div class="vlak d3"><div class="svg"></div><div class="bron">${sscBron(false)}</div></div><div class="legenda"><span><i style="background:#7088a0"></i>${tr("building")}</span><span><i style="background:#d8b45a"></i>${tr("facade_sun")}</span><span><i style="background:#5b8def"></i>${tr("facade_shade")}</span><span><i style="background:#4f7d4a"></i>${tr("tree")}</span><span><i style="background:#e0b050;border-radius:50%"></i>${tr("terrace")}</span></div>
+      inh.innerHTML = `<div class="vlak d3"><div class="svg" role="img" aria-label="${rzEsc(tr("t_3d"))}"></div><div class="bron">${sscBron(false, true)}</div></div><div class="legenda"><span><i style="background:#7088a0"></i>${tr("building")}</span><span><i style="background:#d8b45a"></i>${tr("facade_sun")}</span><span><i style="background:#5b8def"></i>${tr("facade_shade")}</span><span><i style="background:#4f7d4a"></i>${tr("tree")}</span><span><i style="background:#e0b050;border-radius:50%"></i>${tr("terrace")}</span></div>
 `;
       const v = inh.querySelector(".vlak .svg");
       v.addEventListener("pointerdown", (e) => { try { v.setPointerCapture(e.pointerId); } catch (x) {} this._sl = { x: e.clientX, y: e.clientY, rot: Z.rot ?? this._autoRot ?? 160, tilt: Z.tilt }; v.style.cursor = "grabbing"; });
@@ -837,7 +878,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
   _tekenKaart() {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d; if (!d || !inh) return;
     if (!inh.querySelector(".vlak")) {
-      inh.innerHTML = `<div class="rij lagen" style="margin-top:0;margin-bottom:12px"></div><div class="vlak kaart"><canvas></canvas><div class="bron"></div></div><div class="legenda" id="leg"></div><div class="punt" id="punt"></div>`;
+      inh.innerHTML = `<div class="rij lagen" style="margin-top:0;margin-bottom:12px"></div><div class="vlak kaart"><canvas role="img" aria-label="${rzEsc(tr("t_map"))}"></canvas><div class="bron"></div></div><div class="legenda" id="leg"></div><div class="punt" id="punt"></div>`;
       const cv = inh.querySelector("canvas");
       cv.addEventListener("click", (e) => {
         const r = cv.getBoundingClientRect(), v = this._view; if (!v) return;
@@ -854,7 +895,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
       });
     }
     const L = inh.querySelector(".lagen");
-    const kn = (l, t, aan, ic) => `<button class="k${aan ? " aan" : ""}" data-l="${l}">${ic ? `<ha-icon icon="${ic}"></ha-icon>` : ""}${t}</button>`;
+    const kn = (l, t, aan, ic) => `<button class="k${aan ? " aan" : ""}" aria-pressed="${!!aan}" data-l="${l}">${ic ? `<ha-icon icon="${ic}"></ha-icon>` : ""}${t}</button>`;
     L.innerHTML = kn("laag:schaduw", tr("shadow"), Z.laag === "schaduw", "mdi:weather-sunny") + kn("laag:zonuren", tr("sun_hours"), Z.laag === "zonuren", "mdi:sun-clock") +
       kn("zoom:tuin", tr("garden"), Z.zoom === "tuin") + kn("zoom:buurt", tr("area"), Z.zoom === "buurt") + kn("luchtfoto:", tr("aerial"), Z.luchtfoto, "mdi:image-outline");
     this._render2d();
@@ -864,7 +905,12 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const d = this._d, E = v.E * 1.03, X = d.rd[0] + v.cx, Y = d.rd[1] + v.cy;   // klein beetje marge voor de rotatie
     const sz = px <= 512 ? 512 : px <= 1024 ? 1024 : 2048;   // fixed sizes: resizing the window does not refetch
     const url = `https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Actueel_orthoHR&STYLES=&CRS=EPSG:28992&BBOX=${(X - E).toFixed(2)},${(Y - E).toFixed(2)},${(X + E).toFixed(2)},${(Y + E).toFixed(2)}&WIDTH=${sz}&HEIGHT=${sz}&FORMAT=image/jpeg`;
-    if (!SSC_LF.has(url)) { const im = new Image(); im.decoding = "async"; im.onload = () => { im._ok = true; rzMelden(null); }; im.onerror = () => { im._fout = true; }; im.src = url; SSC_LF.set(url, im); if (SSC_LF.size > 12) SSC_LF.delete(SSC_LF.keys().next().value); }
+    if (!SSC_LF.has(url)) {
+      const im = new Image(); im.decoding = "async"; im.onload = () => { im._ok = true; rzMelden(null); }; im.onerror = () => { im._fout = true; };
+      sscLfBron(url, this._c.cache_days ?? 30).then((src) => { if (src) im.src = src; else im._fout = true; });
+      SSC_LF.set(url, im);
+      if (SSC_LF.size > 12) { const k0 = SSC_LF.keys().next().value, o = SSC_LF.get(k0); if (o && o.src.startsWith("blob:")) URL.revokeObjectURL(o.src); SSC_LF.delete(k0); }
+    }
     return { im: SSC_LF.get(url), E };
   }
   _render2d() {
@@ -978,7 +1024,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const kop = this.shadowRoot.getElementById("kop");
     if (Z.laag === "zonuren") kop.textContent = `${m.ms !== m.vandaag ? rzDatumTekst(m.ms) : tr("today")} · ${tr("sun_hours_per_spot")}`;
     else kop.textContent = el > 0 ? `${wanneer} · ${tr("sun_at", Math.round(az), el.toFixed(0))}` : `${wanneer} · ${tr("sun_below")}`;
-    const br = this.shadowRoot.querySelector(".vlak.kaart .bron"), bt = sscBron(foto);
+    const br = this.shadowRoot.querySelector(".vlak.kaart .bron"), bt = sscBron(foto, true);
     if (br && br._t !== bt) { br.innerHTML = bt; br._t = bt; }
     const leg = this.shadowRoot.getElementById("leg");
     if (Z.laag === "zonuren") {
@@ -1101,7 +1147,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const yE = yT + 12 * (rh + 3);
     for (let u = 4; u <= 22; u += 2) svg += `<line x1="${X(u * 60)}" y1="${yT}" x2="${X(u * 60)}" y2="${yE}" stroke="var(--card-background-color,#1c1c1c)" stroke-width="1" opacity="0.6"/><text x="${X(u * 60)}" y="${yE + 14}" font-size="11" text-anchor="middle" fill="var(--secondary-text-color)">${String(u).padStart(2, "0")}</text>`;
     const H = yE + 22;
-    const knoppen = doelen.map(([k, n]) => `<button class="k${k === doel ? " aan" : ""}" data-doel="${k}">${n}</button>`).join("");
+    const knoppen = doelen.map(([k, n]) => `<button class="k${k === doel ? " aan" : ""}" aria-pressed="${k === doel}" data-doel="${k}">${n}</button>`).join("");
     const beste = tot.indexOf(Math.max(...tot)), slechtste = tot.indexOf(Math.min(...tot));
     inh.innerHTML = `<div class="rij" style="margin-top:0;margin-bottom:12px">${knoppen}</div><div class="tabel"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;cursor:pointer">${svg}</svg></div>
       <div class="legenda"><span><i style="background:#d8b45a"></i>${tr("leg_year_sun")}${doel === "tuin" ? tr("leg_year_garden") : ""}</span><span><i style="background:rgba(91,141,239,0.4)"></i>${tr("leg_year_shade")}</span><span>${tr("right")} ${doel === "tuin" ? tr("right_garden") : tr("right_hours")} ${tr("on_21")}</span></div>
