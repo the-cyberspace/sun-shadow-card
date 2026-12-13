@@ -64,7 +64,7 @@ licentie per dataset volgt dus de metadata, zoals hierboven gecontroleerd.
   fair-use-regels of rate limits gepubliceerd** (ook niet op docs.3dbag.nl/en/copyright). `limit` max 100. CORS `*`.
 - **Oordeel:** juridisch toegestaan (open data, kosteloos, geen sleutel). **ONZEKER:** er is geen schriftelijke
   bevestiging dat "veel eindgebruikers die vanuit een open-source app direct bevragen" in orde is en of de origin als
-  referer volstaat. Conceptmails aan PDOK en 3DBAG (niet verstuurd) liggen klaar buiten de repo.
+  referer volstaat. Deze vragen zijn op 13 december 2026 per mail aan PDOK en 3DBAG gesteld; het antwoord komt in dit rapport.
 
 ## 3. Dataverbruik en belasting
 
@@ -145,7 +145,7 @@ reference/validation).
 
 | Eis | Status |
 |---|---|
-| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS") | NEE — bewust privé; pas na besluit eigenaar |
+| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS") | JA — openbaar sinds 13 december 2026 |
 | `hacs.json` met `name` | OK — gevalideerd tegen `HACS_MANIFEST_JSON_SCHEMA` uit hacs/integration (main) |
 | JS-bestand heet als de repo (`sun-shadow-card.js`) in `dist/` en als release-asset | OK (v0.1.0–v0.2.0) |
 | Beschrijving, topics, issues aan, niet gearchiveerd | OK (gh repo view) |

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1 — unreleased
+## 0.2.1 — 2026-12-13
 
 - Network etiquette: after a failed download the card no longer retries on every Home Assistant state update; it
   waits 1, 2, 4 … up to 60 minutes ("Refresh map data" retries at once). In the card editor it waits until you stop
