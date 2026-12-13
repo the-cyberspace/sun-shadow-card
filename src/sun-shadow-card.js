@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.1";
+const SSC_VERSION = "0.2.2";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.

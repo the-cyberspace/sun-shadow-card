@@ -22,7 +22,8 @@ key and no account. The card only works for locations in the Netherlands.
 ### Home Assistant Marketplace (HACS)
 
 1. Open the Marketplace (HACS), search for **Sun & Shadow card (NL)** and install it. Until the card is listed,
-   add `https://github.com/the-cyberspace/sun-shadow-card` as a custom repository of type **Dashboard**.
+   add `https://github.com/the-cyberspace/sun-shadow-card` as a custom repository of type **Dashboard**
+   (adding a custom repository asks you to connect a GitHub account to the Marketplace first).
 2. Reload the browser.
 
 ### Manual
