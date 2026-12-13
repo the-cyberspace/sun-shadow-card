@@ -16,7 +16,7 @@ schriftelijk bevestigd · **NIET OK** = mag zo niet.
 | 3 | Dataverbruik en belasting | **NIET OK in 0.2.0**, OK na fix: retry-storm (240 requests per 30 statusupdates bij een storing) en ~150 requests bij het typen van een adres in de editor |
 | 4 | Code-licentie en IP | OK (PNPOLY-notice nu ook in het verspreide bestand) |
 | 5 | Privacy (AVG) | OK na fix (README beschrijft nu precies wat naar PDOK/3DBAG gaat) · geen persoonsgegevens van de eigenaar in repo, historie, releases of screenshots |
-| 6 | HACS / Marketplace | OK voor zover te testen met een privé-repo · HACS-action, catalogus en Marketplace-installatie pas na openbaar maken |
+| 6 | HACS / Marketplace | OK — HACS-action groen, installatie/resource/update via de echte Marketplace getest (sandbox) · eigen repo toevoegen vereist een GitHub-koppeling · standaardcatalogus: eerst nieuwe release na groene run |
 | 7 | HA-richtlijnen custom cards | OK na fix (toegankelijkheid); 2 kleine aandachtspunten |
 
 ## 1. Datalicenties
@@ -141,22 +141,89 @@ in docs/data-usage.md).
 
 Bronnen: https://hacs.xyz/docs/publish/start/, /plugin/, /include/ en
 https://contributors.home-assistant.io/marketplace/ (+ guides/dashboard, guides/catalog, reference/hacs-json,
-reference/validation).
+reference/validation), https://github.com/hacs/default (`.github/PULL_REQUEST_TEMPLATE.md`, `plugin`,
+`scripts/is_sorted.py`, `scripts/check/*.py`, `.github/workflows/checks.yml`). Geraadpleegd 13-12-2026, na het
+openbaar maken.
+
+### 6.1 Eisen
 
 | Eis | Status |
 |---|---|
-| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS") | JA — openbaar sinds 13 december 2026 |
+| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS") | OK — openbaar sinds 13 december 2026 |
 | `hacs.json` met `name` | OK — gevalideerd tegen `HACS_MANIFEST_JSON_SCHEMA` uit hacs/integration (main) |
-| JS-bestand heet als de repo (`sun-shadow-card.js`) in `dist/` en als release-asset | OK (v0.1.0–v0.2.0) |
-| Beschrijving, topics, issues aan, niet gearchiveerd | OK (gh repo view) |
-| README met afbeeldingen (`images`-check) | OK (`![…](docs/demo.png)`) |
-| Licentie door GitHub herkend, OSI | OK (MIT) |
-| Volledige GitHub-release (niet alleen tag) | OK |
-| HACS-action zonder fouten | ONZEKER — draait pas op een openbare repo (workflow staat klaar) |
-| Marketplace: installeert naar `www/community/sun-shadow-card/` + module-resource | Nagebootst in lege HA 2026.12.2: bestand op die plek + module-resource → werkt. De echte download via de Marketplace kan pas na openbaar maken |
-| `homeassistant` in hacs.json | OK — verhoogd van 2025.1.0 naar 2026.12.0 (getest op 2026.12.2), op verzoek van de eigenaar |
-| `country: ["NL"]` | OK (catalogus vraagt dit voor landgebonden repo's) |
-| Opname in standaardcatalogus (PR hacs/default) | Aparte stap na openbaar maken; template moet volledig en waar zijn |
+| JS-bestand heet als de repo (`sun-shadow-card.js`) in `dist/` en als release-asset | OK (v0.1.0–v0.2.1); asset v0.2.1 anoniem gedownload, SHA-256 gelijk aan `dist/` |
+| Beschrijving, topics, issues aan, niet gearchiveerd | OK (GitHub-API, anoniem) |
+| README met afbeeldingen (`images`-check) | OK — `docs/demo.png` laadt anoniem (200, PNG 1280×1600) en wordt in de Marketplace-detailpagina getoond |
+| Licentie door GitHub herkend, OSI | OK (MIT, `spdx_id: MIT`) |
+| Volledige GitHub-release (niet alleen tag) | OK (v0.2.1, geen draft/prerelease) |
+| HACS-action zonder fouten en zonder `ignore` | OK — run 49104866560 (workflow_dispatch op 1a218a0): job `hacs` geslaagd, geen `ignore` in `validate.yml` |
+| `homeassistant` in hacs.json | OK — 2026.12.0 (getest op 2026.12.2), op verzoek van de eigenaar |
+| `country: ["NL"]` in de **uitgebrachte** hacs.json | OK (tag v0.2.1 bevat `"country": ["NL"]`) |
+
+### 6.2 Installatie via de echte Marketplace (sandbox, lege HA 2026.12.2)
+
+Afgeschermde test-HA (geen LAN; alleen internet tijdens de test), nieuwe installatie via onboarding. Marketplace is
+in HA 2026.12 een core-integratie (`marketplace`, websocket-commando's `marketplace/*`).
+
+| Stap | Resultaat |
+|---|---|
+| Eigen repository toevoegen (`marketplace/repositories/add`, categorie `plugin`) | **Vereist een gekoppeld GitHub-account** (`github_not_connected`). De koppeling is een GitHub device-login die een mens moet bevestigen; dat is in de sandbox niet gedaan. Daarom is in de sandbox dezelfde interne stap (`async_register_repository`) aangeroepen via een tijdelijke testcomponent, zonder de GitHub-poort. Registratie anoniem: **0 validatiefouten**; de Marketplace toont de repo als type **Dashboard** |
+| Detailpagina | Naam, beschrijving, "Requires Home Assistant 2026.12.0", README met demo-afbeelding, releases v0.1.0–v0.2.1; geen console-fouten |
+| Installatie v0.2.0 (`marketplace/repository/install`, anoniem) | OK — `www/community/sun-shadow-card/sun-shadow-card.js` (+ `.gz`) |
+| Resource automatisch geregistreerd | OK — module `/local/community/sun-shadow-card/sun-shadow-card.js?v=<repo-id>-v0.2.0` |
+| Update-melding | OK — `update.sun_shadow_card_nl` werd `on` (v0.2.0 → v0.2.1, link naar de release) |
+| Update naar v0.2.1 via `update.install` | OK — bestand is 0.2.1, resource-URL automatisch naar `…-v0.2.1` (cache-busting), update-entiteit `off` |
+| "Kaart toevoegen" (Playwright, chromium) | OK — kaartkiezer vindt "Sun & Shadow card (NL)"; visuele editor; adres ingevuld en opgeslagen |
+| Weergave alle 5 views (en/licht/desktop, nl/donker/mobiel) | OK — 0 foutkaarten, 0 console-fouten/-waarschuwingen, credits op elke kaart |
+
+Gevolg voor gebruikers: zolang de kaart **niet** in de standaardcatalogus staat, moet een gebruiker eerst een
+GitHub-account aan de Marketplace koppelen om de repo als eigen repository toe te voegen. Na opname in de
+catalogus is dat niet meer nodig (installatie en updates werken anoniem, zie boven).
+
+### 6.3 Links van buitenaf (anoniem, zonder GitHub-sessie)
+
+| Link | Resultaat |
+|---|---|
+| "Data" in de kaart → `https://github.com/the-cyberspace/sun-shadow-card/blob/main/THIRD_PARTY_NOTICES.md` (zo in de release-asset v0.2.1) | 200 (ook de raw-versie) |
+| README-afbeelding `docs/demo.png` (raw en blob) | 200, `image/png` |
+| 3DBAG-copyrightlink `https://docs.3dbag.nl/en/copyright/` | 200 |
+| Release-asset v0.2.1 | 200, 118 507 bytes, identiek aan `dist/` |
+
+### 6.4 Opname in de standaardcatalogus (hacs/default)
+
+| Eis (hacs.xyz/docs/publish/include + PR-template) | Status |
+|---|---|
+| Indiener is eigenaar of grote bijdrager; PR bewerkbaar (niet vanuit een organisatie) | OK — eigenaar is een gebruikersaccount en dient zelf in |
+| Repo is toe te voegen als eigen repository | OK (6.2) |
+| HACS-action slaagt zonder fouten of `ignore` | OK (6.1) |
+| Hassfest | n.v.t. (alleen integraties) |
+| **Nieuwe release ná een geslaagde validatierun** | **NOG NIET** — v0.2.1 is gepubliceerd om 11:37:33Z, de eerste geslaagde HACS-run (repo openbaar) om 11:38:26Z. Eerst een nieuwe release (bijv. v0.2.2) maken nadat de HACS-action op `main` groen is |
+| Regel alfabetisch in `plugin` (`str.casefold`) | Tussen `The-Croz/dreame-vacuum-panel-card` en `thehybridform/mashrabiya` |
+| `country` in de uitgebrachte hacs.json | OK |
+| Checks in hacs/default (owner, releases, images, licentie, repository, archived, hacs-validation, jq, sorted) | Naar verwachting OK; brands/manifest/core-domein gelden alleen voor integraties |
+
+PR-tekst (concept, **niet ingediend**):
+
+```markdown
+## Checklist
+
+- [x] I've read the [publishing documentation](https://hacs.xyz/docs/publish/start).
+- [x] I've added the [HACS action](https://hacs.xyz/docs/publish/action) to my repository.
+- [ ] (For integrations only) I've added the [hassfest action](https://developers.home-assistant.io/blog/2020/04/16/hassfest/) to my repository.
+- [x] The actions are passing without any disabled checks in my repository.
+- [x] I've added a link to the action run on my repository below in the links section.
+- [x] I've created a new release of the repository after the validation actions were run successfully.
+
+## Links
+
+Link to current release: https://github.com/the-cyberspace/sun-shadow-card/releases/tag/v0.2.2
+Link to successful HACS action (without the `ignore` key): https://github.com/the-cyberspace/sun-shadow-card/actions/runs/<run-id>
+Link to successful hassfest action (if integration): n/a (plugin)
+```
+
+Titel: `Adds new plugin [the-cyberspace/sun-shadow-card]`; wijziging: één regel
+`"the-cyberspace/sun-shadow-card",` in `plugin`, op de plek hierboven. De links (`v0.2.2`, `<run-id>`) pas invullen
+als die release en de bijbehorende groene run bestaan; met v0.2.1 is het zesde vinkje niet waar.
 
 ## 7. HA-richtlijnen voor custom cards
 
@@ -200,8 +267,8 @@ op). Nieuwe installatie via onboarding, geen thuislocatie (0,0):
   op elke kaart.
 - Adres via de editor ingevuld: config `{type: custom:sun-shadow-card, view: map, address: "Markt 1, Gouda"}`.
 
-**Pas na openbaar maken te verifiëren:** HACS-action, installatie via de echte Marketplace (download, `hacstag`-URL,
-updates), de link "Data" naar THIRD_PARTY_NOTICES (nu 404 voor buitenstaanders), opname in de standaardcatalogus.
+**Na openbaar maken geverifieerd (13-12-2026):** HACS-action, installatie en update via de echte Marketplace, de
+link "Data" naar THIRD_PARTY_NOTICES en de README-afbeelding: zie hoofdstuk 6.
 
 ## 9. Wijzigingen in de werkkopie (0.2.1, niet uitgebracht)
 
