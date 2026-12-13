@@ -11,6 +11,9 @@
 - Requests to PDOK and 3DBAG send the origin of the Home Assistant page as referrer, as PDOK asks of every client.
 - Credits: the 3DBAG credit links to the 3DBAG copyright page; "Data" links to THIRD_PARTY_NOTICES.md (licences and
   changes to the data). The PNPOLY notice is also in the card file.
+- Visual editor: a new card starts with radius 60 m, and the label says "empty = 60 m".
+- `hacs.json`: minimum Home Assistant version raised to 2026.12.0, the oldest version the card is tested on.
+- README: how to use the card for sun screen and shutter automations, with a tested example sensor and automations.
 - Accessibility: visible keyboard focus, labels for the date and time controls, `aria-pressed` on toggle buttons and
   names for the 3D view and the map.
 

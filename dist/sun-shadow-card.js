@@ -587,7 +587,7 @@ const sscBron = (lucht, label) => (label ? sscData() + ": " : "") + [SSC_A.bag3d
 
 // ---------- the card ----------
 class SunShadowCard extends HTMLElement {
-  static getStubConfig() { return { view: "map" }; }
+  static getStubConfig() { return { view: "map", radius: 60 }; }
   static getConfigForm() {
     return {
       schema: [
@@ -595,7 +595,7 @@ class SunShadowCard extends HTMLElement {
           { value: "3d", label: "3D shadow view" }, { value: "map", label: "Shadow / sun-hours map" }, { value: "day", label: "Day chart" }, { value: "year", label: "Sun calendar" }, { value: "now", label: "Now & later" }] } } },
         { name: "address", selector: { text: {} } },
         { type: "grid", name: "", schema: [{ name: "latitude", selector: { number: { mode: "box", step: "any" } } }, { name: "longitude", selector: { number: { mode: "box", step: "any" } } }] },
-        { name: "radius", selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
+        { name: "radius", default: 60, selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
         { name: "title", selector: { text: {} } },
         { type: "expandable", name: "layers", title: "Layers", schema: [{ name: "trees", selector: { boolean: {} } }, { name: "roads", selector: { boolean: {} } }, { name: "aerial", selector: { boolean: {} } }] },
         { type: "expandable", name: "", flatten: true, title: "Advanced", schema: [
@@ -608,7 +608,7 @@ class SunShadowCard extends HTMLElement {
           { name: "weather_entity", selector: { entity: { domain: "weather" } } }] },
       ],
       computeLabel: (s) => ({ view: "View", address: "Dutch address (optional, default = Home Assistant home location)", latitude: "Latitude", longitude: "Longitude",
-        radius: "Radius", title: "Title (empty = default)", trees: "Trees (AHN4)", roads: "Roads and green areas (BGT)", aerial: "Aerial photo",
+        radius: "Radius (empty = 60 m)", title: "Title (empty = default)", trees: "Trees (AHN4)", roads: "Roads and green areas (BGT)", aerial: "Aerial photo",
         front_azimuth: "Front facade direction (empty = automatic)", cache_days: "Cache map data (days, 0 = off)",
         irradiance_entity: "Measured irradiance (W/m², optional)", solar_power_entity: "Solar panel power (W, optional)",
         cloud_cover_entity: "Cloud cover (%, optional)", weather_entity: "Weather forecast (default = first weather entity)" }[s.name]),

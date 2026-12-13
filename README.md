@@ -124,6 +124,115 @@ language: en
 cache_days: 30
 ```
 
+## Automations: sun screens and shutters
+
+The card creates no entities: it shows you **when** and **from which direction** the sun reaches your facades,
+windows and terrace. You use those numbers in normal Home Assistant automations with the built-in `sun.sun` entity
+(attributes `azimuth` and `elevation`).
+
+**Read the numbers from the card.**
+
+1. Open the **day chart** (`view: day`) or **Now & later** (`view: now`) on a sunny summer day and look at the bar of
+   the facade or window, for example "Rear facade 12:40–17:55".
+2. Set those times with the time slider of the map or the 3D view (all cards share the chosen date and time). Their
+   header then shows the sun position at that moment, for example "sun 182° · 38° high" and "sun 287° · 11° high".
+3. Use the lowest and highest **azimuth** as the window, and the **elevation** at which the bar ends (trees and
+   neighbouring buildings) as the minimum height. Check a winter day too: in winter the sun is lower and further
+   south.
+
+**A sensor for "sun on the rear facade".** Put this in `configuration.yaml` (or a package) and replace 180, 290 and 12
+with your own numbers:
+
+```yaml
+template:
+  - binary_sensor:
+      - name: "Sun on rear facade"
+        unique_id: sun_on_rear_facade
+        state: >
+          {% set az = state_attr('sun.sun', 'azimuth') | float(0) %}
+          {% set el = state_attr('sun.sun', 'elevation') | float(0) %}
+          {{ 180 <= az <= 290 and el >= 12 }}
+```
+
+**Automations** (in `automations.yaml`, or paste each one into a new automation in YAML mode). The entity IDs are
+examples: replace `cover.rear_sun_screen`, `cover.bedroom_shutters`, `sensor.solar_irradiance` and
+`sensor.outdoor_temperature` with your own, or remove the conditions you do not need.
+
+```yaml
+- alias: "Sun screen down when the sun reaches the rear facade"
+  id: sun_screen_down_rear_facade
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sun_on_rear_facade
+      to: "on"
+      for: "00:10:00"
+  conditions:
+    # optional: only when the sun is strong enough (a weather station or the KNMI integration)
+    - condition: numeric_state
+      entity_id: sensor.solar_irradiance
+      above: 300
+  actions:
+    - action: cover.close_cover
+      target:
+        entity_id: cover.rear_sun_screen
+
+- alias: "Sun screen up when the sun has left the rear facade"
+  id: sun_screen_up_rear_facade
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sun_on_rear_facade
+      to: "off"
+      for: "00:15:00"
+  actions:
+    - action: cover.open_cover
+      target:
+        entity_id: cover.rear_sun_screen
+
+- alias: "Bedroom shutters down on hot afternoons"
+  id: bedroom_shutters_heat
+  triggers:
+    - trigger: numeric_state
+      entity_id: sun.sun
+      attribute: azimuth
+      above: 200
+  conditions:
+    - condition: numeric_state
+      entity_id: sun.sun
+      attribute: elevation
+      above: 15
+    - condition: numeric_state
+      entity_id: sensor.outdoor_temperature
+      above: 24
+  actions:
+    - action: cover.set_cover_position
+      target:
+        entity_id: cover.bedroom_shutters
+      data:
+        position: 20
+
+- alias: "Bedroom shutters up after sunset"
+  id: bedroom_shutters_sunset
+  triggers:
+    - trigger: sun
+      event: sunset
+      offset: "00:30:00"
+  actions:
+    - action: cover.open_cover
+      target:
+        entity_id: cover.bedroom_shutters
+```
+
+Notes:
+
+- The `for:` times stop the screen from going up and down when a cloud passes. Wind protection for screens and
+  awnings belongs in a separate automation with a higher priority (for example: up when the wind speed is above
+  your limit).
+- For an **awning** (horizontal sun canopy), "open" usually means rolled out. Check how your awning reports it
+  before you copy the `open_cover` / `close_cover` lines.
+- Other ideas: close the curtains on the sunny side before a warm afternoon, switch off the garden lights later in
+  summer, send a notification when the terrace gets sun, or preheat less in the morning when the sun will shine on
+  the living-room windows. The Now & later view shows the same times for today and tomorrow.
+
 ## Privacy
 
 Your browser fetches the map data directly from PDOK (run by the Dutch Kadaster) and 3DBAG (TU Delft / 3DGI). These

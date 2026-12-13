@@ -154,7 +154,7 @@ reference/validation).
 | Volledige GitHub-release (niet alleen tag) | OK |
 | HACS-action zonder fouten | ONZEKER — draait pas op een openbare repo (workflow staat klaar) |
 | Marketplace: installeert naar `www/community/sun-shadow-card/` + module-resource | Nagebootst in lege HA 2026.12.2: bestand op die plek + module-resource → werkt. De echte download via de Marketplace kan pas na openbaar maken |
-| `homeassistant: "2025.1.0"` in hacs.json | ONZEKER — alleen getest op 2026.12.2. Advies: verhogen naar de oudste geteste versie of oudere versie testen |
+| `homeassistant` in hacs.json | OK — verhoogd van 2025.1.0 naar 2026.12.0 (getest op 2026.12.2), op verzoek van de eigenaar |
 | `country: ["NL"]` | OK (catalogus vraagt dit voor landgebonden repo's) |
 | Opname in standaardcatalogus (PR hacs/default) | Aparte stap na openbaar maken; template moet volledig en waar zijn |
 
@@ -180,8 +180,13 @@ Bronnen: https://contributors.home-assistant.io/frontend/custom-ui/, …/custom-
 | Bundelt eigen dependencies; Marketplace bouwt niets | marketplace/guides/dashboard | Ja (geen dependencies, kant-en-klaar bestand) |
 | Taal | – (geen richtlijn) | `hass.locale`: en/nl; andere talen (getest: de) vallen terug op Engels |
 
-Aandachtspunten (klein, niet gewijzigd): de radius-schuif toont in de editor geen waarde zolang `radius` niet is
-ingevuld (standaard 60); een `default`/helpertekst zou dat verduidelijken. `computeHelper` wordt niet gebruikt.
+Aandachtspunt opgelost: een nieuwe kaart begint met `radius: 60` (stub) en het label luidt "Radius (empty = 60 m)".
+Bij bestaande kaarten zonder `radius` laat HA's formulier de schuif leeg (een `default` in het schema wordt niet
+getoond, getest in 2026.12.2); het label vertelt dan de standaardwaarde.
+
+README-voorbeelden voor zonwering/rolluiken (template binary sensor + 4 automatiseringen): `check_config` zonder
+fouten in een lege HA 2026.12.2, en alle acties live uitgevoerd op test-covers (screen neer/op, rolluik naar 20 %,
+rolluik op): werkt, geen fouten in het log.
 
 ## 8. HA-tests (lege installatie)
 
