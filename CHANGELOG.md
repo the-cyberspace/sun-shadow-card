@@ -3,7 +3,7 @@
 ## 0.2.2 — 2026-12-13
 
 - README: adding the card as a custom repository needs a GitHub account connected to the Marketplace.
-- Release after the first successful HACS validation of the public repository (no code changes).
+- Release after the first successful Marketplace validation of the public repository (no code changes).
 
 ## 0.2.1 — 2026-12-13
 

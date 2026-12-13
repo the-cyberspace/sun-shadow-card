@@ -1,6 +1,6 @@
 # Compliance-audit sun-shadow-card — 13 december 2026
 
-Licenties, gebruiksvoorwaarden, dataverbruik, code/IP, privacy, HACS/Marketplace en de Home Assistant-richtlijnen.
+Licenties, gebruiksvoorwaarden, dataverbruik, code/IP, privacy, Marketplace en de Home Assistant-richtlijnen.
 Gecontroleerd tegen versie 0.2.0 (laatste release) en de werkkopie 0.2.1 (niet uitgebracht). Alle bronnen zijn
 geraadpleegd op **13-12-2026**. Dit is geen juridisch advies, maar een controle tegen de primaire bronnen.
 
@@ -16,7 +16,7 @@ schriftelijk bevestigd · **NIET OK** = mag zo niet.
 | 3 | Dataverbruik en belasting | **NIET OK in 0.2.0**, OK na fix: retry-storm (240 requests per 30 statusupdates bij een storing) en ~150 requests bij het typen van een adres in de editor |
 | 4 | Code-licentie en IP | OK (PNPOLY-notice nu ook in het verspreide bestand) |
 | 5 | Privacy (AVG) | OK na fix (README beschrijft nu precies wat naar PDOK/3DBAG gaat) · geen persoonsgegevens van de eigenaar in repo, historie, releases of screenshots |
-| 6 | HACS / Marketplace | OK — HACS-action groen, installatie/resource/update via de echte Marketplace getest (sandbox) · eigen repo toevoegen vereist een GitHub-koppeling · standaardcatalogus: eerst nieuwe release na groene run |
+| 6 | Marketplace | OK — validatie-action groen, installatie/resource/update via de echte Marketplace getest (sandbox) · eigen repo toevoegen vereist een GitHub-koppeling · standaardcatalogus: eerst nieuwe release na groene run |
 | 7 | HA-richtlijnen custom cards | OK na fix (toegankelijkheid); 2 kleine aandachtspunten |
 
 ## 1. Datalicenties
@@ -115,7 +115,7 @@ in docs/data-usage.md).
   Kasten & Young, RD-benadering Schreutelkamp & Strang van Hees (gepubliceerde coëfficiënten), Sutherland–Hodgman:
   formules/methoden, niet auteursrechtelijk beschermd; staan met naam in THIRD_PARTY_NOTICES. **OK**.
 - PNPOLY (W. R. Franklin, permissieve licentie, voorwaarde: notice behouden). De volledige notice stond al in
-  THIRD_PARTY_NOTICES; omdat HACS/Marketplace **alleen het JS-bestand** installeert, staat nu ook een korte
+  THIRD_PARTY_NOTICES; omdat de Marketplace **alleen het JS-bestand** installeert, staat nu ook een korte
   copyrightregel met verwijzing in `src/sun-shadow-card.js`. **OK na fix**.
 - Geen meegeleverde libraries; geen fonts; iconen via `<ha-icon icon="mdi:…">` worden door HA zelf geleverd (niet in
   de repo). De TIFF-decoder en de rest van de code zijn eigen werk; er zijn geen aanwijzingen voor gekopieerde code.
@@ -137,7 +137,7 @@ in docs/data-usage.md).
   per commit), commitauteurs (alleen `the-cyberspace` noreply), commitberichten en de **release-assets van v0.1.0,
   v0.1.1 en v0.2.0** (gedownload en doorzocht): **0 treffers**. **OK**.
 
-## 6. HACS en Marketplace
+## 6. Marketplace
 
 Bronnen: https://hacs.xyz/docs/publish/start/, /plugin/, /include/ en
 https://contributors.home-assistant.io/marketplace/ (+ guides/dashboard, guides/catalog, reference/hacs-json,
@@ -149,14 +149,14 @@ openbaar maken.
 
 | Eis | Status |
 |---|---|
-| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS") | OK — openbaar sinds 13 december 2026 |
+| Openbare GitHub-repo ("Only public repositories on GitHub will work with HACS" — de Marketplace gebruikt dezelfde catalogus en regels) | OK — openbaar sinds 13 december 2026 |
 | `hacs.json` met `name` | OK — gevalideerd tegen `HACS_MANIFEST_JSON_SCHEMA` uit hacs/integration (main) |
 | JS-bestand heet als de repo (`sun-shadow-card.js`) in `dist/` en als release-asset | OK (v0.1.0–v0.2.1); asset v0.2.1 anoniem gedownload, SHA-256 gelijk aan `dist/` |
 | Beschrijving, topics, issues aan, niet gearchiveerd | OK (GitHub-API, anoniem) |
 | README met afbeeldingen (`images`-check) | OK — `docs/demo.png` laadt anoniem (200, PNG 1280×1600) en wordt in de Marketplace-detailpagina getoond |
 | Licentie door GitHub herkend, OSI | OK (MIT, `spdx_id: MIT`) |
 | Volledige GitHub-release (niet alleen tag) | OK (v0.2.1, geen draft/prerelease) |
-| HACS-action zonder fouten en zonder `ignore` | OK — run 49104866560 (workflow_dispatch op 1a218a0): job `hacs` geslaagd, geen `ignore` in `validate.yml` |
+| Validatie-action (hacs/action) zonder fouten en zonder `ignore` | OK — run 49104866560 (workflow_dispatch op 1a218a0): job `hacs` geslaagd, geen `ignore` in `validate.yml` |
 | `homeassistant` in hacs.json | OK — 2026.12.0 (getest op 2026.12.2), op verzoek van de eigenaar |
 | `country: ["NL"]` in de **uitgebrachte** hacs.json | OK (tag v0.2.1 bevat `"country": ["NL"]`) |
 
@@ -189,15 +189,15 @@ catalogus is dat niet meer nodig (installatie en updates werken anoniem, zie bov
 | 3DBAG-copyrightlink `https://docs.3dbag.nl/en/copyright/` | 200 |
 | Release-asset v0.2.1 | 200, 118 507 bytes, identiek aan `dist/` |
 
-### 6.4 Opname in de standaardcatalogus (hacs/default)
+### 6.4 Opname in de Marketplace-catalogus (repository hacs/default)
 
 | Eis (hacs.xyz/docs/publish/include + PR-template) | Status |
 |---|---|
 | Indiener is eigenaar of grote bijdrager; PR bewerkbaar (niet vanuit een organisatie) | OK — eigenaar is een gebruikersaccount en dient zelf in |
 | Repo is toe te voegen als eigen repository | OK (6.2) |
-| HACS-action slaagt zonder fouten of `ignore` | OK (6.1) |
+| Validatie-action slaagt zonder fouten of `ignore` | OK (6.1) |
 | Hassfest | n.v.t. (alleen integraties) |
-| **Nieuwe release ná een geslaagde validatierun** | **NOG NIET** — v0.2.1 is gepubliceerd om 11:37:33Z, de eerste geslaagde HACS-run (repo openbaar) om 11:38:26Z. Eerst een nieuwe release (bijv. v0.2.2) maken nadat de HACS-action op `main` groen is |
+| **Nieuwe release ná een geslaagde validatierun** | OK — validatierun 49105892112 (8/8) om 11:49Z, daarna release v0.2.2 om 11:51:03Z |
 | Regel alfabetisch in `plugin` (`str.casefold`) | Tussen `The-Croz/dreame-vacuum-panel-card` en `thehybridform/mashrabiya` |
 | `country` in de uitgebrachte hacs.json | OK |
 | Checks in hacs/default (owner, releases, images, licentie, repository, archived, hacs-validation, jq, sorted) | Naar verwachting OK; brands/manifest/core-domein gelden alleen voor integraties |
@@ -217,7 +217,7 @@ PR-tekst (concept, **niet ingediend**):
 ## Links
 
 Link to current release: https://github.com/the-cyberspace/sun-shadow-card/releases/tag/v0.2.2
-Link to successful HACS action (without the `ignore` key): https://github.com/the-cyberspace/sun-shadow-card/actions/runs/<run-id>
+Link to successful HACS action (without the `ignore` key): https://github.com/the-cyberspace/sun-shadow-card/actions/runs/49105892112
 Link to successful hassfest action (if integration): n/a (plugin)
 ```
 
@@ -267,7 +267,7 @@ op). Nieuwe installatie via onboarding, geen thuislocatie (0,0):
   op elke kaart.
 - Adres via de editor ingevuld: config `{type: custom:sun-shadow-card, view: map, address: "Markt 1, Gouda"}`.
 
-**Na openbaar maken geverifieerd (13-12-2026):** HACS-action, installatie en update via de echte Marketplace, de
+**Na openbaar maken geverifieerd (13-12-2026):** validatie-action, installatie en update via de echte Marketplace, de
 link "Data" naar THIRD_PARTY_NOTICES en de README-afbeelding: zie hoofdstuk 6.
 
 ## 9. Wijzigingen in de werkkopie (0.2.1, niet uitgebracht)
