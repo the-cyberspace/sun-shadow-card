@@ -1,5 +1,10 @@
 # Sun & Shadow card (Netherlands)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/icon-dark.png">
+  <img src="docs/images/icon-light.png" alt="Sun &amp; Shadow card icon: a sun and a house casting its shadow" width="96">
+</picture>
+
 A Home Assistant dashboard card that shows **sun and shadow around any building in the Netherlands**:
 
 - **3D shadow view.** You can rotate it. It shows the buildings from 3DBAG (LoD 2.2 roofs), the trees from AHN4,
