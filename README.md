@@ -20,6 +20,28 @@ A Home Assistant dashboard card that shows **sun and shadow around any building 
 Everything is computed in your browser from open Dutch government and university data. There is no backend, no API
 key and no account. The card only works for locations in the Netherlands.
 
+## Installation
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=sun-shadow-card&category=plugin)
+
+### Home Assistant Marketplace
+
+1. Open the Marketplace (Settings → Marketplace), search for **Sun & Shadow card (NL)** and install it. Until the card is listed,
+   add `https://github.com/the-cyberspace/sun-shadow-card` as a custom repository of type **Dashboard**
+   (adding a custom repository asks you to connect a GitHub account to the Marketplace first).
+2. Reload the browser.
+
+### Manual
+
+1. Download `sun-shadow-card.js` from the [latest release](https://github.com/the-cyberspace/sun-shadow-card/releases).
+2. Copy it to `<config>/www/sun-shadow-card.js`.
+3. Add a dashboard resource (Settings → Dashboards → ⋮ → Resources):
+
+```yaml
+url: /local/sun-shadow-card.js
+type: module
+```
+
 ## What you can do with it
 
 - **Plan your garden and terrace:** see at a glance when the terrace, the garden and each facade get direct sun, on
@@ -65,28 +87,6 @@ Screenshots from a clean Home Assistant 2026.12 test instance, with public demo 
 </picture>
 
 *The visual card editor with a live preview.*
-
-## Installation
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=sun-shadow-card&category=plugin)
-
-### Home Assistant Marketplace
-
-1. Open the Marketplace (Settings → Marketplace), search for **Sun & Shadow card (NL)** and install it. Until the card is listed,
-   add `https://github.com/the-cyberspace/sun-shadow-card` as a custom repository of type **Dashboard**
-   (adding a custom repository asks you to connect a GitHub account to the Marketplace first).
-2. Reload the browser.
-
-### Manual
-
-1. Download `sun-shadow-card.js` from the [latest release](https://github.com/the-cyberspace/sun-shadow-card/releases).
-2. Copy it to `<config>/www/sun-shadow-card.js`.
-3. Add a dashboard resource (Settings → Dashboards → ⋮ → Resources):
-
-```yaml
-url: /local/sun-shadow-card.js
-type: module
-```
 
 ## Configuration
 
