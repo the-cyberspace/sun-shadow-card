@@ -90,7 +90,7 @@ Add one card per view. All cards on a page share the chosen date and time, the t
 | `front_azimuth` | automatic | Compass direction the front facade faces, in degrees. The default is the side facing the nearest road. |
 | `terrace` | automatic | Terrace point `[x, y]` in metres east/north of the address point. The default is 2.5 m behind the rear facade. |
 | `title` | per view | Card title. Use `""` to hide it. |
-| `language` | Home Assistant language | `en` or `nl`. |
+| `language` | Home Assistant language | `en`, `nl`, `fr` or `de`. |
 | `cache_days` | `30` | How long the computed map model is kept in the browser (IndexedDB). `0` turns caching off. |
 | `places` | terrace, garden, rear and front facade | Only for `view: now`. List of places, see below. |
 | `irradiance_entity` | – | Only for `view: now`. Sensor with the measured global irradiance in W/m² (for example from a weather station or the KNMI integration). |
@@ -156,6 +156,33 @@ title: Town hall
 language: en
 cache_days: 30
 ```
+
+## Languages
+
+The card, its visual editor and its error messages are available in English, Dutch (Nederlands), French (Français)
+and German (Deutsch). The card follows the language of your Home Assistant profile; set `language` to choose one
+yourself. Other languages fall back to English. Dates and month names come from your browser in the same language.
+
+### Contributing a translation
+
+All texts are in the `SSC_I18N` object at the top of `src/sun-shadow-card.js`. To add or improve a language:
+
+1. Copy the `en` block, give it the two-letter language code and translate the texts. Keep the keys and the `{0}`,
+   `{1}` … placeholders unchanged.
+2. Add the language to `LANGUAGES` in `scripts/check_i18n.py` and to the `language` options in `getConfigForm`.
+3. Run `python3 scripts/build.py`. It runs `scripts/check_i18n.py`, which fails on missing or extra keys and on
+   changed placeholders.
+4. Open a pull request. Please follow the wording Home Assistant uses in your language.
+
+## Nederlands
+
+Een dashboardkaart voor Home Assistant die zon en schaduw rond elk gebouw in Nederland laat zien: een draaibare
+3D-schaduwweergave, een schaduw-/zonurenkaart op de luchtfoto, een daggrafiek, een zonnekalender en "Nu & straks"
+met een tijdbalk per plek. Alles wordt in je browser berekend uit open data van PDOK (Kadaster), AHN en 3DBAG; er is
+geen server, API-sleutel of account nodig. Installeren gaat via de Home Assistant Marketplace (zie
+[Installation](#installation)). De kaart en de editor volgen de taal van je Home Assistant-profiel (Engels,
+Nederlands, Frans of Duits); met `language: nl` kies je zelf een taal. Verbeteringen aan de Nederlandse teksten zijn
+welkom als pull request, zie [Contributing a translation](#contributing-a-translation).
 
 ## Automations: sun screens and shutters
 
@@ -328,7 +355,7 @@ town hall on the Markt in Gouda). Serve the repository root over http (`python3 
 Optional query parameters: `?date=2026-06-21&time=14:00&lat=52.0907&lon=5.1214&views=3d,map&lang=nl`.
 
 The source is `src/sun-shadow-card.js`. Run `python3 scripts/build.py` to copy it to `dist/` and check the version,
-the credits and that no private addresses are in the file. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
+the credits, the translations and that no private addresses are in the file. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
 
 ## Licence
 

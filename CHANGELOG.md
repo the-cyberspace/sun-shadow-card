@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 — 2026-12-13
+
+- Languages: French and German added next to English and Dutch, for the card, the visual editor (labels, view names,
+  sections) and configuration errors. The editor now follows the Home Assistant language and has a `language` choice.
+- English and Dutch texts reviewed: consistent "irradiance"/"instraling" and "clear sky"/"onbewolkt", clearer sunrise
+  and sunset lines, "3D-schaduwweergave" for the 3D view.
+- `scripts/check_i18n.py` (run by `scripts/build.py` and CI) fails on missing or extra keys and on changed `{0}`
+  placeholders.
+- README: "What you can do with it" with a YAML example and screenshots, a "Languages" section with how to contribute
+  a translation, and a short Dutch section.
+
 ## 0.2.2 — 2026-12-13
 
 - README: adding the card as a custom repository needs a GitHub account connected to the Marketplace.

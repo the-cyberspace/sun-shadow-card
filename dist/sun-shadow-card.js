@@ -6,13 +6,14 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.2";
+const SSC_VERSION = "0.2.3";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
 // Local frame: metres from the chosen point, x = east, y = north (true north; RD grid convergence corrected).
 
-// ---------- translations (English default, Dutch when Home Assistant runs in Dutch) ----------
+// ---------- translations (English default; Dutch, French and German follow the Home Assistant language) ----------
+// Every language must have exactly the keys of `en` with the same {0}, {1} … placeholders (checked by scripts/check_i18n.py).
 const SSC_I18N = {
   en: {
     find_address: "Looking up the address (PDOK Locatieserver)…", fetch: "Fetching buildings and terrain (BAG, BGT, BRK, AHN4, 3DBAG)…",
@@ -26,7 +27,7 @@ const SSC_I18N = {
     front: "front facade", rear: "rear facade", chosen: "chosen spot", today: "today", sun_hours_per_spot: "sun hours per spot",
     leg_sun_hours: "Sun hours on the chosen day:", leg_shadow: "shadow", leg_bare: "bare trees (Oct–Apr, ~50% light)",
     leg_facade_sun: "facade/terrace in the sun", leg_in_shade: "in the shade", leg_parcel: "parcel", leg_crown: "tree crown",
-    chosen_c: "Chosen spot", roof: "roof", now_sun: "sun now", now_shade: "shade now", sun: "sun", tap_clear: "tap the dot again to clear",
+    chosen_c: "Chosen spot", roof: "roof", now_sun: "sun now", now_shade: "shade now", sun: "sun", tap_clear: "tap the dot again to clear it",
     Terrace: "Terrace", Garden50: "Garden ≥ 50%", Garden: "Garden", Front: "Front facade", Rear: "Rear facade",
     obst_short: "grey = obstacles (terrace)", obst_long: "sun elevation · grey = obstacles seen from the terrace",
     irradiance: "Irradiance", clear_sky: "W/m², clear sky", l_shade: "shade", daylight: "daylight",
@@ -40,16 +41,25 @@ const SSC_I18N = {
     ns_now_until: "sun now, until {0}", ns_again: "again at {0}", ns_sun_at: "sun {0}–{1}", ns_in: "(in {0})",
     ns_with_clouds: "with forecast cloud cover", ns_patch: "sun patch up to {0} m into the room", ns_no_places: "No places to show",
     ns_measured: "measured", ns_clear: "clear sky (computed)", ns_pv: "solar panels (scaled)",
-    ns_chart_today: "Irradiance today: measured against computed", ns_chart_tomorrow: "Irradiance tomorrow: computed and forecast",
+    ns_chart_today: "Irradiance today: measured and computed", ns_chart_tomorrow: "Irradiance tomorrow: computed and forecast",
     ns_sum_today: "{0} of {1} kWh/m² so far ({2}%)", ns_sum_clear: "clear sky {0} kWh/m²", ns_sum_fc: ", forecast {0} kWh/m²",
     ns_head_tomorrow: "{0} · sunrise {1}, sunset {2}", ns_head_up: "sun up, {0}° high · sets at {1}", ns_cloudy: "{0}% cloud cover",
-    ns_head_before: "sun is still down · rises at {0}", ns_head_set: "the sun has set",
+    ns_head_before: "the sun is still down · rises at {0}", ns_head_set: "the sun has set",
+    e_view: "View", e_v_3d: "3D shadow view", e_v_map: "Shadow / sun-hours map", e_v_day: "Day chart", e_v_year: "Sun calendar", e_v_now: "Now & later",
+    e_address: "Dutch address (optional, default = Home Assistant home location)", e_latitude: "Latitude", e_longitude: "Longitude",
+    e_radius: "Radius (empty = 60 m)", e_title: "Title (empty = default)", e_layers: "Layers", e_trees: "Trees (AHN4)",
+    e_roads: "Roads and green areas (BGT)", e_aerial: "Aerial photo", e_advanced: "Advanced",
+    e_front_azimuth: "Front facade direction (empty = automatic)", e_cache_days: "Cache map data (days, 0 = off)",
+    e_language: "Language (empty = Home Assistant language)", e_now_sensors: "Now & later (sensors)",
+    e_irradiance_entity: "Measured irradiance (W/m², optional)", e_solar_power_entity: "Solar panel power (W, optional)",
+    e_cloud_cover_entity: "Cloud cover (%, optional)", e_weather_entity: "Weather forecast (default = first weather entity)",
+    err_config: "Invalid configuration", err_view: "view: 3d, map, day, year or now", err_places: "places: list of places",
   },
   nl: {
     find_address: "Adres zoeken (PDOK Locatieserver)…", fetch: "Gebouwen en terrein ophalen (BAG, BGT, BRK, AHN4, 3DBAG)…",
     compute: "Hoogteraster en bomen berekenen…", cached: "Kaartdata uit de cache laden…",
     no_address: "Adres niet gevonden", need_location: "latitude/longitude of address nodig", nl_only: "Deze kaart werkt alleen in Nederland",
-    no_sun: "geen zon", t_3d: "3D-schaduwkaart", t_map: "Schaduwkaart", t_day: "Zon door de dag", t_year: "Zonnekalender",
+    no_sun: "geen zon", t_3d: "3D-schaduwweergave", t_map: "Schaduwkaart", t_day: "Zon door de dag", t_year: "Zonnekalender",
     not_loaded: "Kaartdata niet geladen", loading: "Kaartdata laden…", back_now: "Terug naar nu", now: "Nu", now_l: "nu", play: "Dag afspelen",
     building: "gebouw", facade_sun: "gevel in de zon", facade_shade: "gevel in de schaduw", tree: "boom (AHN4)", terrace: "terras",
     compass: "N,O,Z,W", sun_at: "zon {0}° · {1}° hoog", sun_below: "zon onder de horizon",
@@ -57,28 +67,120 @@ const SSC_I18N = {
     front: "voorgevel", rear: "achtergevel", chosen: "gekozen plek", today: "vandaag", sun_hours_per_spot: "zonuren per plek",
     leg_sun_hours: "Zonuren op de gekozen dag:", leg_shadow: "schaduw", leg_bare: "kale bomen (okt–apr, ~50% licht)",
     leg_facade_sun: "gevel/terras in de zon", leg_in_shade: "in de schaduw", leg_parcel: "perceel", leg_crown: "boomkroon",
-    chosen_c: "Gekozen plek", roof: "dak", now_sun: "nu zon", now_shade: "nu schaduw", sun: "zon", tap_clear: "tik nog eens op de stip om te wissen",
+    chosen_c: "Gekozen plek", roof: "dak", now_sun: "nu zon", now_shade: "nu schaduw", sun: "zon", tap_clear: "tik nog eens op de stip om hem te wissen",
     Terrace: "Terras", Garden50: "Tuin ≥ 50%", Garden: "Tuin", Front: "Voorgevel", Rear: "Achtergevel",
     obst_short: "grijs = obstakels (terras)", obst_long: "zonhoogte · grijs = obstakels gezien vanaf het terras",
-    irradiance: "Instraling", clear_sky: "W/m², helder", l_shade: "schaduw", daylight: "daglicht",
-    facades_kwh: "gevels {0} en {1} kWh/m² bij heldere hemel", tap_time: "tik in de grafiek om een tijd te kiezen",
+    irradiance: "Instraling", clear_sky: "W/m², onbewolkt", l_shade: "schaduw", daylight: "daglicht",
+    facades_kwh: "gevels {0} en {1} kWh/m² op een onbewolkte dag", tap_time: "tik in de grafiek om een tijd te kiezen",
     leg_year_sun: "zon", leg_year_garden: " (donkerder = groter deel van de tuin)", leg_year_shade: "zon op, maar hier schaduw",
     right: "rechts:", right_garden: "zonuren × tuindeel", right_hours: "zonuren", on_21: "op de 21e",
     year_text: "Meeste zon in {0} ({1}), minste in {2} ({3}). Tik op een maand om die dag op alle kaarten te bekijken.", per_quarter: "per kwartier",
     attribution: "Data", licences: "Licenties en bewerkingen van de data", a_date: "Datum", a_time: "Tijdstip", refresh: "Kaartdata vernieuwen",
     t_now: "Nu & straks", ns_today: "Vandaag", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
     ns_none_today: "vandaag geen zon", ns_none_tomorrow: "morgen geen zon", ns_no_more: "vandaag geen zon meer",
-    ns_now_until: "nu zon, tot {0}", ns_again: "weer om {0}", ns_sun_at: "zon om {0}–{1}", ns_in: "(over {0})",
+    ns_now_until: "nu zon, tot {0}", ns_again: "weer om {0}", ns_sun_at: "zon {0}–{1}", ns_in: "(over {0})",
     ns_with_clouds: "met verwachte bewolking", ns_patch: "zonvlek tot {0} m de kamer in", ns_no_places: "Geen plekken om te tonen",
     ns_measured: "gemeten", ns_clear: "onbewolkt (berekend)", ns_pv: "zonnepanelen (geschaald)",
-    ns_chart_today: "Zonnestraling vandaag: gemeten tegenover berekend", ns_chart_tomorrow: "Zonnestraling morgen: berekend en verwachting",
-    ns_sum_today: "{0} van {1} kWh/m² tot nu ({2}%)", ns_sum_clear: "onbewolkt {0} kWh/m²", ns_sum_fc: ", verwacht {0} kWh/m²",
-    ns_head_tomorrow: "{0} · zon op {1}, onder {2}", ns_head_up: "zon op, {0}° hoog · onder om {1}", ns_cloudy: "{0}% bewolkt",
-    ns_head_before: "zon is nog onder · op om {0}", ns_head_set: "zon is onder",
+    ns_chart_today: "Instraling vandaag: gemeten en berekend", ns_chart_tomorrow: "Instraling morgen: berekend en verwacht",
+    ns_sum_today: "{0} van {1} kWh/m² tot nu toe ({2}%)", ns_sum_clear: "onbewolkt {0} kWh/m²", ns_sum_fc: ", verwacht {0} kWh/m²",
+    ns_head_tomorrow: "{0} · zonsopkomst {1}, zonsondergang {2}", ns_head_up: "zon op, {0}° hoog · gaat onder om {1}", ns_cloudy: "{0}% bewolkt",
+    ns_head_before: "de zon is nog onder · komt op om {0}", ns_head_set: "de zon is onder",
+    e_view: "Weergave", e_v_3d: "3D-schaduwweergave", e_v_map: "Schaduw-/zonurenkaart", e_v_day: "Daggrafiek", e_v_year: "Zonnekalender", e_v_now: "Nu & straks",
+    e_address: "Nederlands adres (optioneel, standaard = thuislocatie van Home Assistant)", e_latitude: "Breedtegraad", e_longitude: "Lengtegraad",
+    e_radius: "Straal (leeg = 60 m)", e_title: "Titel (leeg = standaard)", e_layers: "Lagen", e_trees: "Bomen (AHN4)",
+    e_roads: "Wegen en groen (BGT)", e_aerial: "Luchtfoto", e_advanced: "Geavanceerd",
+    e_front_azimuth: "Richting van de voorgevel (leeg = automatisch)", e_cache_days: "Kaartdata bewaren (dagen, 0 = uit)",
+    e_language: "Taal (leeg = taal van Home Assistant)", e_now_sensors: "Nu & straks (sensoren)",
+    e_irradiance_entity: "Gemeten instraling (W/m², optioneel)", e_solar_power_entity: "Vermogen zonnepanelen (W, optioneel)",
+    e_cloud_cover_entity: "Bewolking (%, optioneel)", e_weather_entity: "Weersverwachting (standaard = eerste weerentiteit)",
+    err_config: "Ongeldige configuratie", err_view: "view: 3d, map, day, year of now", err_places: "places: lijst met plekken",
+  },
+  fr: {
+    find_address: "Recherche de l'adresse (PDOK Locatieserver)…", fetch: "Récupération des bâtiments et du terrain (BAG, BGT, BRK, AHN4, 3DBAG)…",
+    compute: "Calcul du modèle de hauteur et des arbres…", cached: "Chargement des données cartographiques en cache…",
+    no_address: "Adresse introuvable", need_location: "latitude/longitude ou address requis", nl_only: "Cette carte ne fonctionne qu'aux Pays-Bas",
+    no_sun: "pas de soleil", t_3d: "Vue 3D des ombres", t_map: "Carte des ombres", t_day: "Le soleil au fil de la journée", t_year: "Calendrier solaire",
+    not_loaded: "Données cartographiques non chargées", loading: "Chargement des données cartographiques…", back_now: "Revenir à maintenant", now: "Maintenant", now_l: "maintenant", play: "Lire la journée",
+    building: "bâtiment", facade_sun: "façade au soleil", facade_shade: "façade à l'ombre", tree: "arbre (AHN4)", terrace: "terrasse",
+    compass: "N,E,S,O", sun_at: "soleil {0}° · {1}° de hauteur", sun_below: "soleil sous l'horizon",
+    shadow: "Ombre", sun_hours: "Heures d'ensoleillement", garden: "Jardin", area: "Quartier", aerial: "Photo aérienne",
+    front: "façade avant", rear: "façade arrière", chosen: "point choisi", today: "aujourd'hui", sun_hours_per_spot: "heures d'ensoleillement par point",
+    leg_sun_hours: "Heures d'ensoleillement le jour choisi :", leg_shadow: "ombre", leg_bare: "arbres sans feuilles (oct.–avr., ~50 % de lumière)",
+    leg_facade_sun: "façade/terrasse au soleil", leg_in_shade: "à l'ombre", leg_parcel: "parcelle", leg_crown: "couronne des arbres",
+    chosen_c: "Point choisi", roof: "toit", now_sun: "soleil maintenant", now_shade: "ombre maintenant", sun: "soleil", tap_clear: "touchez à nouveau le point pour l'effacer",
+    Terrace: "Terrasse", Garden50: "Jardin ≥ 50 %", Garden: "Jardin", Front: "Façade avant", Rear: "Façade arrière",
+    obst_short: "gris = obstacles (terrasse)", obst_long: "hauteur du soleil · gris = obstacles vus depuis la terrasse",
+    irradiance: "Irradiance", clear_sky: "W/m², ciel dégagé", l_shade: "ombre", daylight: "lumière du jour",
+    facades_kwh: "façades {0} et {1} kWh/m² par ciel dégagé", tap_time: "touchez le graphique pour choisir une heure",
+    leg_year_sun: "soleil", leg_year_garden: " (plus foncé = plus grande partie du jardin)", leg_year_shade: "soleil levé, mais ombre ici",
+    right: "à droite :", right_garden: "heures d'ensoleillement × part du jardin", right_hours: "heures d'ensoleillement", on_21: "le 21",
+    year_text: "Le plus de soleil en {0} ({1}), le moins en {2} ({3}). Touchez un mois pour afficher ce jour sur toutes les cartes.", per_quarter: "par 15 minutes",
+    attribution: "Données", licences: "Licences et modifications des données", a_date: "Date", a_time: "Heure", refresh: "Actualiser les données cartographiques",
+    t_now: "Maintenant et plus tard", ns_today: "Aujourd'hui", ns_tomorrow_b: "Demain", ns_tomorrow: "demain",
+    ns_none_today: "pas de soleil aujourd'hui", ns_none_tomorrow: "pas de soleil demain", ns_no_more: "plus de soleil aujourd'hui",
+    ns_now_until: "soleil maintenant, jusqu'à {0}", ns_again: "de nouveau à {0}", ns_sun_at: "soleil {0}–{1}", ns_in: "(dans {0})",
+    ns_with_clouds: "avec la couverture nuageuse prévue", ns_patch: "tache de soleil jusqu'à {0} m dans la pièce", ns_no_places: "Aucun lieu à afficher",
+    ns_measured: "mesurée", ns_clear: "ciel dégagé (calculé)", ns_pv: "panneaux solaires (mis à l'échelle)",
+    ns_chart_today: "Irradiance aujourd'hui : mesurée et calculée", ns_chart_tomorrow: "Irradiance demain : calculée et prévue",
+    ns_sum_today: "{0} sur {1} kWh/m² jusqu'à présent ({2} %)", ns_sum_clear: "ciel dégagé {0} kWh/m²", ns_sum_fc: ", prévision {0} kWh/m²",
+    ns_head_tomorrow: "{0} · lever {1}, coucher {2}", ns_head_up: "soleil levé, {0}° de hauteur · se couche à {1}", ns_cloudy: "{0} % de couverture nuageuse",
+    ns_head_before: "le soleil n'est pas encore levé · se lève à {0}", ns_head_set: "le soleil est couché",
+    e_view: "Vue", e_v_3d: "Vue 3D des ombres", e_v_map: "Carte des ombres / heures d'ensoleillement", e_v_day: "Graphique journalier", e_v_year: "Calendrier solaire", e_v_now: "Maintenant et plus tard",
+    e_address: "Adresse aux Pays-Bas (facultatif, par défaut = emplacement du domicile dans Home Assistant)", e_latitude: "Latitude", e_longitude: "Longitude",
+    e_radius: "Rayon (vide = 60 m)", e_title: "Titre (vide = par défaut)", e_layers: "Couches", e_trees: "Arbres (AHN4)",
+    e_roads: "Routes et espaces verts (BGT)", e_aerial: "Photo aérienne", e_advanced: "Avancé",
+    e_front_azimuth: "Orientation de la façade avant (vide = automatique)", e_cache_days: "Mettre en cache les données cartographiques (jours, 0 = désactivé)",
+    e_language: "Langue (vide = langue de Home Assistant)", e_now_sensors: "Maintenant et plus tard (capteurs)",
+    e_irradiance_entity: "Irradiance mesurée (W/m², facultatif)", e_solar_power_entity: "Puissance des panneaux solaires (W, facultatif)",
+    e_cloud_cover_entity: "Couverture nuageuse (%, facultatif)", e_weather_entity: "Prévisions météo (par défaut = première entité météo)",
+    err_config: "Configuration non valide", err_view: "view : 3d, map, day, year ou now", err_places: "places : liste de lieux",
+  },
+  de: {
+    find_address: "Adresse wird gesucht (PDOK Locatieserver)…", fetch: "Gebäude und Gelände werden geladen (BAG, BGT, BRK, AHN4, 3DBAG)…",
+    compute: "Höhenraster und Bäume werden berechnet…", cached: "Kartendaten werden aus dem Cache geladen…",
+    no_address: "Adresse nicht gefunden", need_location: "latitude/longitude oder address erforderlich", nl_only: "Diese Karte funktioniert nur in den Niederlanden",
+    no_sun: "keine Sonne", t_3d: "3D-Schattenansicht", t_map: "Schattenkarte", t_day: "Sonne im Tagesverlauf", t_year: "Sonnenkalender",
+    not_loaded: "Kartendaten nicht geladen", loading: "Kartendaten werden geladen…", back_now: "Zurück zu jetzt", now: "Jetzt", now_l: "jetzt", play: "Tag abspielen",
+    building: "Gebäude", facade_sun: "Fassade in der Sonne", facade_shade: "Fassade im Schatten", tree: "Baum (AHN4)", terrace: "Terrasse",
+    compass: "N,O,S,W", sun_at: "Sonne {0}° · {1}° hoch", sun_below: "Sonne unter dem Horizont",
+    shadow: "Schatten", sun_hours: "Sonnenstunden", garden: "Garten", area: "Umgebung", aerial: "Luftbild",
+    front: "Vorderfassade", rear: "Rückfassade", chosen: "gewählte Stelle", today: "heute", sun_hours_per_spot: "Sonnenstunden pro Stelle",
+    leg_sun_hours: "Sonnenstunden am gewählten Tag:", leg_shadow: "Schatten", leg_bare: "kahle Bäume (Okt.–Apr., ~50 % Licht)",
+    leg_facade_sun: "Fassade/Terrasse in der Sonne", leg_in_shade: "im Schatten", leg_parcel: "Grundstück", leg_crown: "Baumkrone",
+    chosen_c: "Gewählte Stelle", roof: "Dach", now_sun: "jetzt Sonne", now_shade: "jetzt Schatten", sun: "Sonne", tap_clear: "tippe erneut auf den Punkt, um ihn zu entfernen",
+    Terrace: "Terrasse", Garden50: "Garten ≥ 50 %", Garden: "Garten", Front: "Vorderfassade", Rear: "Rückfassade",
+    obst_short: "grau = Hindernisse (Terrasse)", obst_long: "Sonnenhöhe · grau = Hindernisse von der Terrasse aus gesehen",
+    irradiance: "Einstrahlung", clear_sky: "W/m², wolkenlos", l_shade: "Schatten", daylight: "Tageslicht",
+    facades_kwh: "Fassaden {0} und {1} kWh/m² an einem wolkenlosen Tag", tap_time: "tippe in das Diagramm, um eine Uhrzeit zu wählen",
+    leg_year_sun: "Sonne", leg_year_garden: " (dunkler = größerer Teil des Gartens)", leg_year_shade: "Sonne über dem Horizont, hier aber Schatten",
+    right: "rechts:", right_garden: "Sonnenstunden × Gartenanteil", right_hours: "Sonnenstunden", on_21: "am 21.",
+    year_text: "Die meiste Sonne im {0} ({1}), die wenigste im {2} ({3}). Tippe auf einen Monat, um diesen Tag auf allen Karten zu sehen.", per_quarter: "pro 15 Minuten",
+    attribution: "Daten", licences: "Lizenzen und Änderungen an den Daten", a_date: "Datum", a_time: "Uhrzeit", refresh: "Kartendaten aktualisieren",
+    t_now: "Jetzt & später", ns_today: "Heute", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
+    ns_none_today: "heute keine Sonne", ns_none_tomorrow: "morgen keine Sonne", ns_no_more: "heute keine Sonne mehr",
+    ns_now_until: "jetzt Sonne, bis {0}", ns_again: "wieder ab {0}", ns_sun_at: "Sonne {0}–{1}", ns_in: "(in {0})",
+    ns_with_clouds: "mit vorhergesagter Bewölkung", ns_patch: "Sonnenfleck bis {0} m in den Raum", ns_no_places: "Keine Orte zum Anzeigen",
+    ns_measured: "gemessen", ns_clear: "wolkenlos (berechnet)", ns_pv: "Solarmodule (skaliert)",
+    ns_chart_today: "Einstrahlung heute: gemessen und berechnet", ns_chart_tomorrow: "Einstrahlung morgen: berechnet und vorhergesagt",
+    ns_sum_today: "bisher {0} von {1} kWh/m² ({2} %)", ns_sum_clear: "wolkenlos {0} kWh/m²", ns_sum_fc: ", Vorhersage {0} kWh/m²",
+    ns_head_tomorrow: "{0} · Sonnenaufgang {1}, Sonnenuntergang {2}", ns_head_up: "Sonne über dem Horizont, {0}° hoch · geht um {1} unter", ns_cloudy: "{0} % Bewölkung",
+    ns_head_before: "die Sonne ist noch nicht aufgegangen · geht um {0} auf", ns_head_set: "die Sonne ist untergegangen",
+    e_view: "Ansicht", e_v_3d: "3D-Schattenansicht", e_v_map: "Schatten-/Sonnenstundenkarte", e_v_day: "Tagesdiagramm", e_v_year: "Sonnenkalender", e_v_now: "Jetzt & später",
+    e_address: "Niederländische Adresse (optional, Standard = Zuhause-Standort von Home Assistant)", e_latitude: "Breitengrad", e_longitude: "Längengrad",
+    e_radius: "Radius (leer = 60 m)", e_title: "Titel (leer = Standard)", e_layers: "Ebenen", e_trees: "Bäume (AHN4)",
+    e_roads: "Straßen und Grünflächen (BGT)", e_aerial: "Luftbild", e_advanced: "Erweitert",
+    e_front_azimuth: "Ausrichtung der Vorderfassade (leer = automatisch)", e_cache_days: "Kartendaten zwischenspeichern (Tage, 0 = aus)",
+    e_language: "Sprache (leer = Sprache von Home Assistant)", e_now_sensors: "Jetzt & später (Sensoren)",
+    e_irradiance_entity: "Gemessene Einstrahlung (W/m², optional)", e_solar_power_entity: "Leistung der Solarmodule (W, optional)",
+    e_cloud_cover_entity: "Bewölkung (%, optional)", e_weather_entity: "Wettervorhersage (Standard = erste Wetter-Entität)",
+    err_config: "Ungültige Konfiguration", err_view: "view: 3d, map, day, year oder now", err_places: "places: Liste von Orten",
   },
 };
 let SSC_LANG = "en";
-const tr = (k, ...a) => { let s = (SSC_I18N[SSC_LANG] || SSC_I18N.en)[k] ?? SSC_I18N.en[k] ?? k; a.forEach((v, i) => { s = s.replace("{" + i + "}", v); }); return s; };
+const sscT = (lang, k, a = []) => { let s = (SSC_I18N[lang] || SSC_I18N.en)[k] ?? SSC_I18N.en[k] ?? k; a.forEach((v, i) => { s = s.replace("{" + i + "}", v); }); return s; };
+const tr = (k, ...a) => sscT(SSC_LANG, k, a);
+// language of the Home Assistant UI, for the card editor and configuration errors (they run before the card gets `hass`)
+const sscUiLang = () => { const h = document.querySelector("home-assistant")?.hass; const l = String((h && ((h.locale && h.locale.language) || h.language)) || navigator.language || "en").slice(0, 2).toLowerCase(); return SSC_I18N[l] ? l : "en"; };
 const sscNum = (x, dec = 1) => Number(x).toLocaleString(SSC_LANG, { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const sscDate = (ms, o) => new Date(ms).toLocaleDateString(SSC_LANG, o);
 const ZS_CRS = "http://www.opengis.net/def/crs/EPSG/0/28992";
@@ -589,37 +691,36 @@ const sscBron = (lucht, label) => (label ? sscData() + ": " : "") + [SSC_A.bag3d
 class SunShadowCard extends HTMLElement {
   static getStubConfig() { return { view: "map", radius: 60 }; }
   static getConfigForm() {
+    const L = sscUiLang(), t = (k) => sscT(L, k);
     return {
       schema: [
         { name: "view", required: true, selector: { select: { mode: "dropdown", options: [
-          { value: "3d", label: "3D shadow view" }, { value: "map", label: "Shadow / sun-hours map" }, { value: "day", label: "Day chart" }, { value: "year", label: "Sun calendar" }, { value: "now", label: "Now & later" }] } } },
+          { value: "3d", label: t("e_v_3d") }, { value: "map", label: t("e_v_map") }, { value: "day", label: t("e_v_day") }, { value: "year", label: t("e_v_year") }, { value: "now", label: t("e_v_now") }] } } },
         { name: "address", selector: { text: {} } },
         { type: "grid", name: "", schema: [{ name: "latitude", selector: { number: { mode: "box", step: "any" } } }, { name: "longitude", selector: { number: { mode: "box", step: "any" } } }] },
         { name: "radius", default: 60, selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
         { name: "title", selector: { text: {} } },
-        { type: "expandable", name: "layers", title: "Layers", schema: [{ name: "trees", selector: { boolean: {} } }, { name: "roads", selector: { boolean: {} } }, { name: "aerial", selector: { boolean: {} } }] },
-        { type: "expandable", name: "", flatten: true, title: "Advanced", schema: [
+        { type: "expandable", name: "layers", title: t("e_layers"), schema: [{ name: "trees", selector: { boolean: {} } }, { name: "roads", selector: { boolean: {} } }, { name: "aerial", selector: { boolean: {} } }] },
+        { type: "expandable", name: "", flatten: true, title: t("e_advanced"), schema: [
           { name: "front_azimuth", selector: { number: { min: 0, max: 359, step: 1, unit_of_measurement: "°", mode: "box" } } },
-          { name: "cache_days", selector: { number: { min: 0, max: 365, step: 1, mode: "box" } } }] },
-        { type: "expandable", name: "", flatten: true, title: "Now & later (sensors)", schema: [
+          { name: "cache_days", selector: { number: { min: 0, max: 365, step: 1, mode: "box" } } },
+          { name: "language", selector: { select: { mode: "dropdown", options: [
+            { value: "en", label: "English" }, { value: "nl", label: "Nederlands" }, { value: "fr", label: "Français" }, { value: "de", label: "Deutsch" }] } } }] },
+        { type: "expandable", name: "", flatten: true, title: t("e_now_sensors"), schema: [
           { name: "irradiance_entity", selector: { entity: { domain: "sensor", device_class: "irradiance" } } },
           { name: "solar_power_entity", selector: { entity: { domain: "sensor", device_class: "power" } } },
           { name: "cloud_cover_entity", selector: { entity: { domain: "sensor" } } },
           { name: "weather_entity", selector: { entity: { domain: "weather" } } }] },
       ],
-      computeLabel: (s) => ({ view: "View", address: "Dutch address (optional, default = Home Assistant home location)", latitude: "Latitude", longitude: "Longitude",
-        radius: "Radius (empty = 60 m)", title: "Title (empty = default)", trees: "Trees (AHN4)", roads: "Roads and green areas (BGT)", aerial: "Aerial photo",
-        front_azimuth: "Front facade direction (empty = automatic)", cache_days: "Cache map data (days, 0 = off)",
-        irradiance_entity: "Measured irradiance (W/m², optional)", solar_power_entity: "Solar panel power (W, optional)",
-        cloud_cover_entity: "Cloud cover (%, optional)", weather_entity: "Weather forecast (default = first weather entity)" }[s.name]),
+      computeLabel: (s) => (SSC_I18N.en["e_" + s.name] ? t("e_" + s.name) : undefined),
     };
   }
   setConfig(c) {
-    if (!c) throw new Error("Invalid configuration");
+    if (!c) throw new Error(sscT(sscUiLang(), "err_config"));
     const VW = { "3d": "3d", map: "kaart", day: "dag", year: "jaar", now: "nustraks" };
     this._c = { ...c, weergave: c.view == null ? "kaart" : VW[c.view] || "?", titel: c.title ?? null };
-    if (!["3d", "kaart", "dag", "jaar", "nustraks"].includes(this._c.weergave)) throw new Error("view: 3d, map, day, year or now");
-    if (c.places != null && !Array.isArray(c.places)) throw new Error("places: list of places");
+    if (!["3d", "kaart", "dag", "jaar", "nustraks"].includes(this._c.weergave)) throw new Error(sscT(sscUiLang(), "err_view"));
+    if (c.places != null && !Array.isArray(c.places)) throw new Error(sscT(sscUiLang(), "err_places"));
     // a new location (e.g. typing an address in the editor): drop the old model; loads wait until typing stops
     const lk = JSON.stringify([c.address, c.latitude, c.longitude, c.radius, c.layers, c.terrace, c.front_azimuth]);
     if (this._lk !== undefined && this._lk !== lk) { this._d = null; this._fout = null; }

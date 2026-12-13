@@ -33,6 +33,11 @@ for bad in ["/media/", "/config/", "/local/"]:
     if bad in code:
         fail.append(f"local path found: {bad}")
 
+# translations: all languages complete with the same keys and placeholders as English
+import subprocess
+if subprocess.run([sys.executable, str(ROOT / "scripts" / "check_i18n.py")]).returncode:
+    fail.append("translation check failed (scripts/check_i18n.py)")
+
 if fail:
     sys.exit("build failed:\n  " + "\n  ".join(fail))
 if "--check" in sys.argv:
