@@ -1,0 +1,26 @@
+{
+  "resources": [{"url": "/local/sun-shadow-card.js", "type": "module"}],
+  "init_js": "window.sunShadowCard = { datum: new Date(2026, 5, 21).getTime(), tijd: 16 * 60, rot: null, tilt: 40, laag: 'schaduw', zoom: 'tuin', luchtfoto: false, punt: null, speelt: false, doel: 'terras', kaarten: new Set() };",
+  "shots": [
+    {
+      "name": "3d-view-and-shadow-map",
+      "alt": "3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location) on 21 June at 16:00",
+      "wait": 25,
+      "columns": 2,
+      "cards": [
+        {"type": "custom:sun-shadow-card", "latitude": 52.01155, "longitude": 4.71076, "radius": 60, "view": "3d"},
+        {"type": "custom:sun-shadow-card", "latitude": 52.01155, "longitude": 4.71076, "radius": 60, "view": "map"}
+      ]
+    },
+    {
+      "name": "day-chart-and-sun-calendar",
+      "alt": "Day chart and sun calendar for the same location: when the terrace, the garden and the facades get sun through the day and per month",
+      "wait": 25,
+      "columns": 2,
+      "cards": [
+        {"type": "custom:sun-shadow-card", "latitude": 52.01155, "longitude": 4.71076, "radius": 60, "view": "day"},
+        {"type": "custom:sun-shadow-card", "latitude": 52.01155, "longitude": 4.71076, "radius": 60, "view": "year"}
+      ]
+    }
+  ]
+}

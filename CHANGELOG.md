@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.5 — 2026-12-13
+
+- Documentation only, no changes to the card: the README images now come in a light and a dark version and follow the
+  colour scheme of the reader (`<picture>` with `prefers-color-scheme`), at a fixed width with equal card heights.
+- `scripts/screenshots.py` (with `scripts/screenshots_page.js` and `docs/screenshots/`) makes the images again in a
+  throwaway Home Assistant test instance, always at the public example location in Gouda.
+- The old `docs/demo.png` is removed.
+
 ## 0.2.4 — 2026-12-13
 
 - Documentation only, no changes to the card: the README is now fully English apart from the short Dutch section, and

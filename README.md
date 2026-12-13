@@ -23,9 +23,15 @@ key and no account. The card only works for locations in the Netherlands.
   a window, and use those numbers in an automation (see [Automations](#automations-sun-screens-and-shutters)).
 - **Decide when to sit outside:** "Now & later" shows whether a spot has sun now and until when, today and tomorrow.
 
-![3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location), 21 June at 16:00](docs/images/3d-view-and-shadow-map.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/3d-view-and-shadow-map-dark.png">
+  <img alt="3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location) on 21 June at 16:00" src="docs/images/3d-view-and-shadow-map-light.png">
+</picture>
 
-![Day chart and sun calendar for the same location: sun on the terrace, garden and facades through the day and per month](docs/images/day-chart-and-sun-calendar.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/day-chart-and-sun-calendar-dark.png">
+  <img alt="Day chart and sun calendar for the same location: when the terrace, the garden and the facades get sun through the day and per month" src="docs/images/day-chart-and-sun-calendar-light.png">
+</picture>
 
 The views above, as YAML (two cards; all cards on a page share the chosen date and time):
 
@@ -43,8 +49,6 @@ cards:
 ```
 
 Leave out `latitude` and `longitude` to use your Home Assistant home location, or use `address: "Street 1, Town"`.
-
-![Demo at a public location (Gouda town hall)](docs/demo.png)
 
 ## Installation
 
