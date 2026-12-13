@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.4 — 2026-12-13
+
+- Documentation only, no changes to the card: the README is now fully English apart from the short Dutch section, and
+  the compliance audit in `docs/` is translated to English.
+
 ## 0.2.3 — 2026-12-13
 
 - Languages: French and German added next to English and Dutch, for the card, the visual editor (labels, view names,

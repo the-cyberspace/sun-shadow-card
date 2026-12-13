@@ -44,9 +44,6 @@ cards:
 
 Leave out `latitude` and `longitude` to use your Home Assistant home location, or use `address: "Street 1, Town"`.
 
-**Wat kun je ermee?** Zien wanneer je terras, tuin en gevels zon krijgen (elke dag van het jaar), de getallen
-gebruiken voor automatiseringen van zonnescherm en rolluiken, en zien of een plek nu zon heeft en tot wanneer.
-
 ![Demo at a public location (Gouda town hall)](docs/demo.png)
 
 ## Installation
@@ -183,6 +180,9 @@ geen server, API-sleutel of account nodig. Installeren gaat via de Home Assistan
 [Installation](#installation)). De kaart en de editor volgen de taal van je Home Assistant-profiel (Engels,
 Nederlands, Frans of Duits); met `language: nl` kies je zelf een taal. Verbeteringen aan de Nederlandse teksten zijn
 welkom als pull request, zie [Contributing a translation](#contributing-a-translation).
+
+**Wat kun je ermee?** Zien wanneer je terras, tuin en gevels zon krijgen (elke dag van het jaar), de getallen
+gebruiken voor automatiseringen van zonnescherm en rolluiken, en zien of een plek nu zon heeft en tot wanneer.
 
 ## Automations: sun screens and shutters
 
