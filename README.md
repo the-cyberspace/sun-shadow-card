@@ -403,6 +403,12 @@ To run it locally: `python3 scripts/build_demo.py --mdi <path to mdi.js from the
 The source is `src/sun-shadow-card.js`. Run `python3 scripts/build.py` to copy it to `dist/` and check the version,
 the credits, the translations and that no private addresses are in the file. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
 
+## Support this project
+
+⭐ If this project is useful to you, please give it a star on GitHub. It helps other Home Assistant users find it,
+and it keeps me motivated to keep improving it. Bug reports, ideas and pull requests are just as
+welcome: open an issue or a discussion.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). The data keeps its own licence, see above.
