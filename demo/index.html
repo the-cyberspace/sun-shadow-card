@@ -3,43 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sun-shadow-card demo</title>
-<style>
-  body { margin: 0; padding: 16px; font-family: system-ui, sans-serif; background: #f2f3f5; color: #1c1c1c;
-         --primary-text-color: #1c1c1c; --secondary-text-color: #5f6368; --card-background-color: #fff;
-         --divider-color: #e0e0e0; --primary-color: #03a9f4; --ha-card-border-radius: 12px; }
-  h1 { font-size: 20px; margin: 0 0 4px; } p { margin: 0 0 16px; color: #5f6368; font-size: 14px; }
-  .rooster { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
-  ha-card { display: block; background: var(--card-background-color); border-radius: var(--ha-card-border-radius);
-            box-shadow: 0 1px 3px rgba(0,0,0,.12); overflow: hidden; }
-  ha-icon { display: none; }
-</style>
+<title>Sun &amp; Shadow card – live demo with sample data</title>
+<meta name="description" content="Interactive demo of the Sun & Shadow card for Home Assistant, with recorded sample data for a public location in Gouda.">
+<link rel="icon" href="icon-light.png">
+<link rel="stylesheet" href="demo.css">
 </head>
 <body>
-<h1>sun-shadow-card — demo</h1>
-<p>Public example location: the town hall on the Markt in Gouda. All data is fetched live in your browser from PDOK and 3DBAG.
-   Serve this folder over http (e.g. <code>python3 -m http.server</code> in the repository root) and open <code>/demo/</code>.</p>
-<div class="rooster" id="rooster"></div>
-<script>
-  // optional ?lat=&lon=&radius=&views=3d,map,day,year&date=2026-06-21&time=13:00&lang=en|nl
-  const q = new URLSearchParams(location.search);
-  if (q.get("date")) {   // start at a fixed moment (state shared by all cards); must exist before the card script loads
-    const [y, m, d] = q.get("date").split("-").map(Number), [hh, mm] = (q.get("time") || "12:00").split(":").map(Number);
-    window.sunShadowCard = { datum: new Date(y, m - 1, d).getTime(), tijd: hh * 60 + mm, rot: null, tilt: 40, laag: "schaduw", zoom: "tuin",
-      luchtfoto: true, punt: null, speelt: false, doel: "terras", kaarten: new Set() };
-  }
-</script>
-<script src="../dist/sun-shadow-card.js"></script>
-<script>
-  // Minimal stand-in for the Home Assistant "hass" object: only what the card reads.
-  const plek = { latitude: Number(q.get("lat") || 52.01155), longitude: Number(q.get("lon") || 4.71076) };
-  const hass = { config: { ...plek, time_zone: "Europe/Amsterdam" }, states: {}, themes: { darkMode: false }, language: q.get("lang") || "en", locale: { language: q.get("lang") || "en" } };
-  for (const view of (q.get("views") || "3d,map,day,year").split(",")) {
-    const el = document.createElement("sun-shadow-card");
-    el.setConfig({ ...(q.get("address") ? { address: q.get("address") } : plek), radius: Number(q.get("radius") || 60), view });
-    el.hass = hass;
-    document.getElementById("rooster").appendChild(el);
-  }
-</script>
+<header class="dk-head">
+  <img class="dk-logo" src="icon-light.png" data-dark-src="icon-dark.png" alt="" width="48" height="48">
+  <div>
+    <h1>Sun &amp; Shadow card <span class="dk-ver" id="version"></span></h1>
+    <p>Live demo of the Home Assistant card, running in your browser. <span class="dk-sample">Sample data</span></p>
+  </div>
+  <nav class="dk-tools">
+    <label><input type="checkbox" id="dark"> Dark</label>
+    <label>Language <select id="lang"><option value="en">English</option><option value="nl">Nederlands</option><option value="de">Deutsch</option><option value="fr">Français</option></select></label>
+    <a href="https://github.com/the-cyberspace/sun-shadow-card">GitHub</a>
+  </nav>
+</header>
+<p class="dk-note">
+  <strong>Sample data:</strong> the map data (3DBAG, BAG, BGT, cadastral parcels, AHN4 heights and the aerial photo) was recorded once
+  for a public example location, the town hall on the Markt in Gouda, and is served from this site. The demo makes no requests to
+  PDOK, 3DBAG or any other service, so other addresses and a larger radius are not available here. The sun position is computed live.
+  The sensors in "Now &amp; later" (irradiance, cloud cover, solar power and the cloud forecast) are generated sample values.
+  Data: © 3DBAG by tudelft3d and 3DGI (CC BY 4.0), © Kadaster, © Beeldmateriaal Nederland, AHN, via PDOK.
+</p>
+<main class="dk-main">
+  <section class="dk-cards" id="cards"></section>
+  <aside class="dk-editor">
+    <h2>Card editor</h2>
+    <label class="dk-pick">Edit card <select id="pick"></select></label>
+    <div id="form"></div>
+    <h3>YAML</h3>
+    <pre id="yaml"></pre>
+    <p class="dk-small">A simple editor generated from the card's own form schema. In Home Assistant you get the full visual editor.</p>
+  </aside>
+</main>
+<footer class="dk-foot">Not affiliated with Home Assistant or the data providers. <a href="https://github.com/the-cyberspace/sun-shadow-card/blob/main/THIRD_PARTY_NOTICES.md">Data licences</a></footer>
+<script src="mdi.js"></script>
+<script src="demo-kit.js"></script>
+<script src="demo.js"></script>
 </body>
 </html>

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Live demo on GitHub Pages (`demo/`, `scripts/build_demo.py`, workflow `Live demo`): the real card with recorded
+  sample data for a public location in Gouda, light and dark mode and a simple editor. The demo makes no requests to
+  PDOK or 3DBAG. No changes to the card itself.
+- README: status and statistics badges, the main screenshot and a link to the live demo at the top.
+
 ## 0.2.6 — 2026-12-13
 
 - New icon in a light and a dark variant (`docs/images/icon-light.png`, `icon-dark.png`), part of one calm icon

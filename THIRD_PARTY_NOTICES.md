@@ -1,8 +1,9 @@
 # Third-party notices
 
 The MIT licence in [LICENSE](LICENSE) covers the code in this repository. The card bundles **no third-party
-libraries**. It downloads open data at runtime, directly from the services below. That data is not part of this
-repository and keeps its own licence.
+libraries**. It downloads open data at runtime, directly from the services below. That data keeps its own licence.
+It is not part of this repository, except for the small recorded extract for the live demo (see
+[Live demo](#live-demo)).
 
 ## Data
 
@@ -29,6 +30,20 @@ warranties; see the licences linked above.
 **No endorsement.** This card is an independent project. It is not made, endorsed or supported by PDOK, Kadaster,
 Beeldmateriaal Nederland, Rijkswaterstaat / AHN, TU Delft, 3DGI or the Home Assistant project. Their names are used
 only to credit the data.
+
+## Live demo
+
+The live demo on GitHub Pages (built from `demo/` by `scripts/build_demo.py`) runs the card with recorded sample data,
+so that visitors of the demo never send requests to PDOK or 3DBAG:
+
+- `demo/data/` holds the answers of the services in the table above (3DBAG, BAG, BGT, BRK parcels, AHN4 DSM/DTM and
+  four aerial photos) for one public example location, the town hall on the Markt in Gouda, recorded once with
+  `scripts/record_demo_data.py`. They are unchanged and keep the licences and credits listed above; the card shows
+  the credits in the demo as it does in Home Assistant.
+- The sensor values in "Now & later" in the demo are generated sample values, not measurements.
+- The demo site includes the paths of the few [Material Design Icons](https://pictogrammers.com/library/mdi/) it uses
+  (by Pictogrammers, Pictogrammers Free License; the icons are under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)), taken from the `@mdi/js`
+  package when the site is built. They are not part of this repository or of the card.
 
 ## Algorithms
 
