@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8 — 2026-12-14
+
+- Fix: in a dark theme the "shadow" swatch in the map legend was almost invisible (dark navy, no border, on a dark
+  card). In dark mode the swatch now has a lighter navy fill and a thin light outline; the "bare trees" swatch gets
+  the same outline with a lighter fill. The light theme is unchanged (checked pixel for pixel).
+
 ## 0.2.7 — 2026-12-14
 
 - Fix: the "Garden" zoom of the map could open on a field next to the house instead of the own plot (#1). The card

@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.7";
+const SSC_VERSION = "0.2.8";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -447,6 +447,9 @@ const RZ_CSS = `
   .uitleg { margin-top: var(--ha-space-3, 12px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); line-height: 1.5; }
   .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
   .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  /* dark theme: the navy shadow swatch (rgba(8,18,40,.6)) would vanish on a dark card: lighter navy + light outline */
+  .legenda.donker i.schaduw { background: #2c3a5e !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+  .legenda.donker i.schaduw.kaal { background: rgba(44, 58, 94, 0.45) !important; }
   .punt { margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); }
   .punt .sub { margin-left: 6px; }
   .tabel { width: 100%; overflow-x: auto; }
@@ -1175,10 +1178,11 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const br = this.shadowRoot.querySelector(".vlak.kaart .bron"), bt = sscBron(foto, true);
     if (br && br._t !== bt) { br.innerHTML = bt; br._t = bt; }
     const leg = this.shadowRoot.getElementById("leg");
+    leg.classList.toggle("donker", donker);
     if (Z.laag === "zonuren") {
       const mx = this._zuMax || 0, st = [0, 0.25, 0.5, 0.75, 1];
       leg.innerHTML = `<span>${tr("leg_sun_hours")}</span>` + st.map((f) => { const [r, g, b] = rzRamp(f); return `<span><i style="background:rgb(${r},${g},${b})"></i>${rzDuur(f * mx * 60).replace(" 0 min", "")}</span>`; }).join("");
-    } else leg.innerHTML = `<span><i style="background:rgba(8,18,40,0.6)"></i>${tr("leg_shadow")}</span>${RZ_WINTER ? `<span><i style="background:rgba(8,18,40,0.3)"></i>${tr("leg_bare")}</span>` : ""}<span><i style="background:${zonKl}"></i>${tr("leg_facade_sun")}</span><span><i style="background:#5b8def"></i>${tr("leg_in_shade")}</span><span><i style="background:transparent;border:1.5px dashed #d8b45a"></i>${tr("leg_parcel")}</span><span><i style="background:transparent;border:1.5px solid rgba(140,200,120,0.9);border-radius:50%"></i>${tr("leg_crown")}</span>`;
+    } else leg.innerHTML = `<span><i class="schaduw" style="background:rgba(8,18,40,0.6)"></i>${tr("leg_shadow")}</span>${RZ_WINTER ? `<span><i class="schaduw kaal" style="background:rgba(8,18,40,0.3)"></i>${tr("leg_bare")}</span>` : ""}<span><i style="background:${zonKl}"></i>${tr("leg_facade_sun")}</span><span><i style="background:#5b8def"></i>${tr("leg_in_shade")}</span><span><i style="background:transparent;border:1.5px dashed #d8b45a"></i>${tr("leg_parcel")}</span><span><i style="background:transparent;border:1.5px solid rgba(140,200,120,0.9);border-radius:50%"></i>${tr("leg_crown")}</span>`;
     const pe = this.shadowRoot.getElementById("punt");
     if (Z.punt) {
       const pr = rzPeriodes(d, dag, "punt");
