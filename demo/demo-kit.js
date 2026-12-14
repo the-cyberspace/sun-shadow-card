@@ -142,7 +142,7 @@
         if (sel.select || sel.entity) {
           input = document.createElement("select");
           const options = sel.select ? sel.select.options.map((o) => (typeof o === "object" ? o : { value: o, label: o })) : entities(sel.entity).map((e) => ({ value: e, label: `${opts.hass.states[e].attributes.friendly_name || e} (${e})` }));
-          input.innerHTML = (s.required && val !== undefined ? "" : `<option value="">–</option>`) + options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+          input.innerHTML = ((s.required && val !== undefined) || options.some((o) => o.value === "") ? "" : `<option value="">–</option>`) + options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
           input.value = val ?? "";
           input.addEventListener("change", () => set(input.value));
         } else if (sel.number) {

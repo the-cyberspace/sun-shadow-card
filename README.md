@@ -5,6 +5,28 @@
   <img src="docs/images/icon-light.png" alt="Sun &amp; Shadow card icon: a sun, a house front and its shadow" width="96">
 </picture>
 
+<!-- Marketplace badge: change it to [![Marketplace: available](https://img.shields.io/badge/Marketplace-available-41BDF5)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=the-cyberspace&repository=sun-shadow-card&category=plugin) once hacs/default pull request 16317 is merged. -->
+[![Marketplace: pending approval](https://img.shields.io/badge/Marketplace-pending%20approval-orange)](https://github.com/hacs/default/pull/16317)
+[![Latest release](https://img.shields.io/github/v/release/the-cyberspace/sun-shadow-card?label=release)](https://github.com/the-cyberspace/sun-shadow-card/releases/latest)
+[![Minimum Home Assistant version (from hacs.json)](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fthe-cyberspace%2Fsun-shadow-card%2Fmain%2Fhacs.json&query=%24.homeassistant&label=Home%20Assistant&prefix=%E2%89%A5%20&color=41BDF5&logo=homeassistant&logoColor=white)](https://github.com/the-cyberspace/sun-shadow-card/blob/main/hacs.json)
+[![Validate workflow status](https://img.shields.io/github/actions/workflow/status/the-cyberspace/sun-shadow-card/validate.yml?branch=main&label=validate)](https://github.com/the-cyberspace/sun-shadow-card/actions/workflows/validate.yml)
+[![Licence](https://img.shields.io/github/license/the-cyberspace/sun-shadow-card?label=licence)](https://github.com/the-cyberspace/sun-shadow-card/blob/main/LICENSE)
+[![Live demo on GitHub Pages](https://img.shields.io/badge/live%20demo-GitHub%20Pages-2ea44f?logo=github)](https://the-cyberspace.github.io/sun-shadow-card/)
+
+[![GitHub stars](https://img.shields.io/github/stars/the-cyberspace/sun-shadow-card?style=flat&label=stars)](https://github.com/the-cyberspace/sun-shadow-card/stargazers)
+[![Downloads of all releases](https://img.shields.io/github/downloads/the-cyberspace/sun-shadow-card/total?label=downloads)](https://github.com/the-cyberspace/sun-shadow-card/releases)
+[![Last commit](https://img.shields.io/github/last-commit/the-cyberspace/sun-shadow-card?label=last%20commit)](https://github.com/the-cyberspace/sun-shadow-card/commits/main)
+[![Open issues](https://img.shields.io/github/issues/the-cyberspace/sun-shadow-card?label=open%20issues)](https://github.com/the-cyberspace/sun-shadow-card/issues)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/3d-view-and-shadow-map-dark.png">
+  <img alt="3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location) on 21 June at 16:00" src="docs/images/3d-view-and-shadow-map-light.png">
+</picture>
+
+> **Try it live in your browser (no install required):** the [live demo](https://the-cyberspace.github.io/sun-shadow-card/)
+> runs the real card with recorded sample data for a public location in Gouda, in light and dark mode, with a simple
+> card editor.
+
 A Home Assistant dashboard card that shows **sun and shadow around any building in the Netherlands**:
 
 - **3D shadow view.** You can rotate it. It shows the buildings from 3DBAG (LoD 2.2 roofs), the trees from AHN4,
@@ -51,16 +73,12 @@ type: module
 - **Decide when to sit outside:** "Now & later" shows whether a spot has sun now and until when, today and tomorrow.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/3d-view-and-shadow-map-dark.png">
-  <img alt="3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location) on 21 June at 16:00" src="docs/images/3d-view-and-shadow-map-light.png">
-</picture>
-
-<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/day-chart-and-sun-calendar-dark.png">
   <img alt="Day chart and sun calendar for the same location: when the terrace, the garden and the facades get sun through the day and per month" src="docs/images/day-chart-and-sun-calendar-light.png">
 </picture>
 
-The views above, as YAML (two cards; all cards on a page share the chosen date and time):
+The 3D view at the top of this page and the day chart above, as YAML (two cards; all cards on a page share the chosen
+date and time):
 
 ```yaml
 type: vertical-stack
@@ -372,9 +390,15 @@ Nederland, Rijkswaterstaat / AHN, TU Delft, 3DGI or the Home Assistant project. 
 
 ## Demo and development
 
-`demo/index.html` runs the card outside Home Assistant. It uses a small fake `hass` object at a public location (the
-town hall on the Markt in Gouda). Serve the repository root over http (`python3 -m http.server`) and open `/demo/`.
-Optional query parameters: `?date=2026-06-21&time=14:00&lat=52.0907&lon=5.1214&views=3d,map&lang=nl`.
+The [live demo](https://the-cyberspace.github.io/sun-shadow-card/) runs the card outside Home Assistant, with a
+small fake `hass` object at a public location (the town hall on the Markt in Gouda). It is built from `demo/` and
+`dist/sun-shadow-card.js` by `scripts/build_demo.py` and published on GitHub Pages by the `Live demo` workflow
+whenever the card or the demo changes on `main`. The map data in `demo/data/` was recorded once with
+`scripts/record_demo_data.py`; the demo answers the card's requests from these files and blocks all others, so it
+never calls PDOK or 3DBAG. The "Now & later" sensors are generated sample values.
+
+To run it locally: `python3 scripts/build_demo.py --mdi <path to mdi.js from the @mdi/js npm package>`, then
+`python3 -m http.server -d _site`. Optional query parameters: `?date=2026-06-21&time=14:00&views=3d,map&lang=nl&theme=dark`.
 
 The source is `src/sun-shadow-card.js`. Run `python3 scripts/build.py` to copy it to `dist/` and check the version,
 the credits, the translations and that no private addresses are in the file. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
