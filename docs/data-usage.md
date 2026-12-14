@@ -24,9 +24,12 @@ History: a reload cost 674 kB in the first prototype (11 December 2026), 40 kB i
   footprints, 3D roofs, facades). For the demo location (radius 60 m) it is 169 kB. Several cards on one page share it.
 - **IndexedDB cache.** The model and the aerial photos are stored in the browser for `cache_days` (default 30). It
   holds at most eight locations and 24 aerial photos; the oldest is removed first. With `cache_days: 0` nothing is
-  stored. Each browser (phone, tablet, desktop) has its own cache, and private windows keep nothing.
+  stored. Each browser (phone, tablet, desktop) has its own cache, and private windows keep nothing. The cache key
+  has a version (`v2:` since 0.2.7): when a release changes how the model is built, older models are not used.
 - **"Refresh map data"** below each card rebuilds the model on demand, for example after new 3DBAG or AHN data.
 - **Aerial photo** in three fixed sizes (512, 1024 or 2048 px).
+- **3DBAG retries.** A 3DBAG page that fails is tried again after 2 and 5 seconds. If it still fails, the card
+  draws flat-roofed blocks from BAG and AHN4 instead of failing, and does not store that model in IndexedDB.
 - **Backoff.** After a failed build the card does not retry on every state update. It waits 1, 2, 4 … up to 60
   minutes, or until you press "Refresh map data".
 - **Editor.** While you type in the card editor, the card waits until 1.5 s after the last change.

@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.6";
+const SSC_VERSION = "0.2.7";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -36,6 +36,7 @@ const SSC_I18N = {
     right: "right:", right_garden: "sun hours × garden share", right_hours: "sun hours", on_21: "on the 21st",
     year_text: "Most sun in {0} ({1}), least in {2} ({3}). Tap a month to view that day on all cards.", per_quarter: "per 15 minutes",
     attribution: "Data", licences: "Licences and changes to the data", a_date: "Date", a_time: "Time of day", refresh: "Refresh map data",
+    bag3d_fallback: "3DBAG could not be reached, so buildings are shown as blocks with a flat roof (BAG footprint, AHN4 height). Use “{0}” to try again.",
     t_now: "Now & later", ns_today: "Today", ns_tomorrow_b: "Tomorrow", ns_tomorrow: "tomorrow",
     ns_none_today: "no sun today", ns_none_tomorrow: "no sun tomorrow", ns_no_more: "no more sun today",
     ns_now_until: "sun now, until {0}", ns_again: "again at {0}", ns_sun_at: "sun {0}–{1}", ns_in: "(in {0})",
@@ -76,6 +77,7 @@ const SSC_I18N = {
     right: "rechts:", right_garden: "zonuren × tuindeel", right_hours: "zonuren", on_21: "op de 21e",
     year_text: "Meeste zon in {0} ({1}), minste in {2} ({3}). Tik op een maand om die dag op alle kaarten te bekijken.", per_quarter: "per kwartier",
     attribution: "Data", licences: "Licenties en bewerkingen van de data", a_date: "Datum", a_time: "Tijdstip", refresh: "Kaartdata vernieuwen",
+    bag3d_fallback: "3DBAG was niet bereikbaar, daarom staan de gebouwen er als blokken met een plat dak (BAG-omtrek, hoogte uit AHN4). Probeer het opnieuw met ‘{0}’.",
     t_now: "Nu & straks", ns_today: "Vandaag", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
     ns_none_today: "vandaag geen zon", ns_none_tomorrow: "morgen geen zon", ns_no_more: "vandaag geen zon meer",
     ns_now_until: "nu zon, tot {0}", ns_again: "weer om {0}", ns_sun_at: "zon {0}–{1}", ns_in: "(over {0})",
@@ -116,6 +118,7 @@ const SSC_I18N = {
     right: "à droite :", right_garden: "heures d'ensoleillement × part du jardin", right_hours: "heures d'ensoleillement", on_21: "le 21",
     year_text: "Le plus de soleil en {0} ({1}), le moins en {2} ({3}). Touchez un mois pour afficher ce jour sur toutes les cartes.", per_quarter: "par 15 minutes",
     attribution: "Données", licences: "Licences et modifications des données", a_date: "Date", a_time: "Heure", refresh: "Actualiser les données cartographiques",
+    bag3d_fallback: "3DBAG n’a pas pu être joint : les bâtiments sont affichés comme des blocs à toit plat (emprise BAG, hauteur AHN4). Utilisez « {0} » pour réessayer.",
     t_now: "Maintenant et plus tard", ns_today: "Aujourd'hui", ns_tomorrow_b: "Demain", ns_tomorrow: "demain",
     ns_none_today: "pas de soleil aujourd'hui", ns_none_tomorrow: "pas de soleil demain", ns_no_more: "plus de soleil aujourd'hui",
     ns_now_until: "soleil maintenant, jusqu'à {0}", ns_again: "de nouveau à {0}", ns_sun_at: "soleil {0}–{1}", ns_in: "(dans {0})",
@@ -156,6 +159,7 @@ const SSC_I18N = {
     right: "rechts:", right_garden: "Sonnenstunden × Gartenanteil", right_hours: "Sonnenstunden", on_21: "am 21.",
     year_text: "Die meiste Sonne im {0} ({1}), die wenigste im {2} ({3}). Tippe auf einen Monat, um diesen Tag auf allen Karten zu sehen.", per_quarter: "pro 15 Minuten",
     attribution: "Daten", licences: "Lizenzen und Änderungen an den Daten", a_date: "Datum", a_time: "Uhrzeit", refresh: "Kartendaten aktualisieren",
+    bag3d_fallback: "3DBAG war nicht erreichbar, deshalb werden die Gebäude als Blöcke mit Flachdach gezeigt (BAG-Grundriss, Höhe aus AHN4). Mit „{0}“ versuchst du es erneut.",
     t_now: "Jetzt & später", ns_today: "Heute", ns_tomorrow_b: "Morgen", ns_tomorrow: "morgen",
     ns_none_today: "heute keine Sonne", ns_none_tomorrow: "morgen keine Sonne", ns_no_more: "heute keine Sonne mehr",
     ns_now_until: "jetzt Sonne, bis {0}", ns_again: "wieder ab {0}", ns_sun_at: "Sonne {0}–{1}", ns_in: "(in {0})",
@@ -237,9 +241,46 @@ async function zsTiff(u) {
 const zsPlat = (p) => { const o = []; for (const q of p) o.push(Math.round(q[0] * 10) / 10, Math.round(q[1] * 10) / 10); return o; };
 const zsOpp = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
 const zsRingen = (g) => !g ? [] : g.type === "Polygon" ? [g.coordinates[0]] : g.type === "MultiPolygon" ? g.coordinates.map((p) => p[0]) : [];
+// per polygon: [outer ring, ...holes]. Parcels and BGT areas often have holes: a large municipal parcel or a grass area
+// around a group of plots has those plots as holes.
+const zsPolygonen = (g) => !g ? [] : g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
 // Point in polygon: crossing test after PNPOLY, Copyright (c) 1970-2003, Wm. Randolph Franklin, used under its
 // permissive licence (full notice in THIRD_PARTY_NOTICES.md).
 function zsBinnenP(x, y, p) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+// inside the outer ring p and not in one of its holes
+const zsBinnenG = (x, y, p, gaten) => zsBinnenP(x, y, p) && !gaten.some((g) => zsBinnenP(x, y, g));
+// Own parcel: the SMALLEST parcel that contains the location, holes included. Before 0.2.7 the card ignored holes and
+// kept the last hit, so a large parcel with the own plot as a hole could win (issue #1).
+function zsEigenPerceel(perc, lok) {
+  let best = null, opp = Infinity;
+  for (const f of perc) for (const poly of zsPolygonen(f.geometry)) {
+    const p = lok(poly[0]);
+    if (!zsBinnenG(0, 0, p, poly.slice(1).map(lok))) continue;
+    const a = Math.abs(zsOpp(p)); if (a < opp) { opp = a; best = p; }
+  }
+  return best;
+}
+// 3DBAG sometimes answers a single page with a 502 for a few seconds: each page is tried 3 times (after 2 and 5 s).
+async function zsJsonOpnieuw(u, wacht = [2000, 5000]) {
+  for (let i = 0; ; i++) {
+    try { return await zsJson(u); } catch (e) { if (i >= wacht.length) throw e; await new Promise((ok) => setTimeout(ok, wacht[i])); }
+  }
+}
+// Fallback when 3DBAG stays unavailable: every BAG footprint as a block with a flat roof at its AHN4 height
+// (same output as the 3DBAG part below: [kind, vertices ×10, faces [roof?, ...vertex indices]]).
+function zsBlokken(panden, r2d) {
+  const out = [];
+  for (const b of panden) {
+    if (Math.hypot(...b.c) > r2d - 5 || b.p.length < 3) continue;
+    const k = b.p.length, vv = [], faces = [];
+    for (const [x, y] of b.p) vv.push(Math.round(x * 10), Math.round(y * 10), 0);
+    for (const [x, y] of b.p) vv.push(Math.round(x * 10), Math.round(y * 10), Math.round(b.h * 10));
+    for (let i = 0; i < k; i++) { const j = (i + 1) % k; faces.push([0, i, j, k + j, k + i]); }   // walls, normal outwards (ring is counter-clockwise)
+    faces.push([1, ...b.p.map((_, i) => k + i)]);
+    out.push([b.soort, vv, faces]);
+  }
+  return out;
+}
 function zsKnip(p, R) {   // Sutherland-Hodgman op het vierkant [-R, R]
   for (const [as, t] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
     if (!p.length) return p; const o = [], bin = (q) => q[as] * t <= R;
@@ -281,7 +322,8 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
     lagen.roads ? zsOgc(bgt, "onbegroeidterreindeel", X0, Y0, r2d + 10).catch(() => []) : [],
     ahn("dsm_05m"), ahn("dtm_05m"),
     (async () => { let u = `https://api.3dbag.nl/collections/pand/items?bbox=${X0 - r2d},${Y0 - r2d},${X0 + r2d},${Y0 + r2d}&limit=100`, f = [];
-      for (let i = 0; u && i < 20; i++) { const d = await zsJson(u); for (const x of d.features) x._t = d.metadata.transform; f = f.concat(d.features); u = ((d.links || []).find((l) => l.rel === "next") || {}).href; } return f; })(),
+      for (let i = 0; u && i < 20; i++) { const d = await zsJsonOpnieuw(u); for (const x of d.features) x._t = d.metadata.transform; f = f.concat(d.features); u = ((d.links || []).find((l) => l.rel === "next") || {}).href; } return f; })()
+      .catch(() => null),   // still failing after the retries: flat blocks from BAG + AHN4 below, the rest of the card works
   ]);
 
   voortgang(tr("compute"));
@@ -306,16 +348,16 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
 
   // panden, eigen pand, perceel
   const panden = [];
-  for (const f of pand) for (const r of zsRingen(f.geometry)) { const p = lok(r); const c = [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]; panden.push({ p, c, id: f.properties.identificatie }); }
-  let eigen = panden.find((b) => zsBinnenP(0, 0, b.p)) || panden.slice().sort((a, b) => Math.hypot(...a.c) - Math.hypot(...b.c))[0];
-  let perceel = null; for (const f of perc) for (const r of zsRingen(f.geometry)) { const p = lok(r); if (zsBinnenP(0, 0, p)) perceel = p; }
+  for (const f of pand) for (const poly of zsPolygonen(f.geometry)) { const p = lok(poly[0]); const c = [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]; panden.push({ p, c, gaten: poly.slice(1).map(lok), id: f.properties.identificatie }); }
+  let eigen = panden.find((b) => zsBinnenG(0, 0, b.p, b.gaten)) || panden.slice().sort((a, b) => Math.hypot(...a.c) - Math.hypot(...b.c))[0];
+  const perceel = zsEigenPerceel(perc, lok);
   const inPand = new Uint8Array(n * n);
   for (const b of panden) {
     let h = []; const xs = b.p.map((q) => q[0]), ys = b.p.map((q) => q[1]);
     for (let xi = Math.max(-RG, Math.floor(Math.min(...xs)) - 1); xi < Math.min(RG, Math.ceil(Math.max(...xs)) + 1); xi++)
       for (let yi = Math.max(-RG + 1, Math.floor(Math.min(...ys)) - 1); yi < Math.min(RG, Math.ceil(Math.max(...ys)) + 1); yi++) {
-        let in1 = false; for (const ddx of [-0.6, 0, 0.6]) for (const ddy of [-0.6, 0, 0.6]) if (!in1 && zsBinnenP(xi + 0.5 + ddx, yi + 0.5 + ddy, b.p)) in1 = true;
-        if (in1) { inPand[Math.floor(RG - (yi + 0.5)) * n + Math.floor(xi + 0.5 + RG)] = 1; if (zsBinnenP(xi + 0.5, yi + 0.5, b.p)) h.push(hoogte(xi + 0.5, yi + 0.5)); }
+        let in1 = false; for (const ddx of [-0.6, 0, 0.6]) for (const ddy of [-0.6, 0, 0.6]) if (!in1 && zsBinnenG(xi + 0.5 + ddx, yi + 0.5 + ddy, b.p, b.gaten)) in1 = true;
+        if (in1) { inPand[Math.floor(RG - (yi + 0.5)) * n + Math.floor(xi + 0.5 + RG)] = 1; if (zsBinnenG(xi + 0.5, yi + 0.5, b.p, b.gaten)) h.push(hoogte(xi + 0.5, yi + 0.5)); }
       }
     h.sort((a, b2) => a - b2); b.h = h.length ? h[Math.floor(h.length * 0.9)] : 3;
     b.soort = b === eigen ? 1 : perceel && zsBinnenP(b.c[0], b.c[1], perceel) ? 2 : 0;
@@ -355,8 +397,8 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
   const terras = cfg.terrace || [achter.m[0] + Math.sin(achter.az * Math.PI / 180) * 2.5, achter.m[1] + Math.cos(achter.az * Math.PI / 180) * 2.5];
 
   // 3D BAG LoD2.2
-  const g3d = [];
-  for (const f of bag3d) {
+  const g3d = bag3d ? [] : zsBlokken(panden, r2d);
+  for (const f of bag3d || []) {
     const sc = f._t.scale, tr = f._t.translate; const V = f.vertices.map((v) => { const [x, y] = T(v[0] * sc[0] + tr[0], v[1] * sc[1] + tr[1]); return [x, y, v[2] * sc[2] + tr[2]]; });
     let mv = null, isEigen = false;
     for (const o of Object.values(f.CityObjects)) { const at = o.attributes || {}; if (at.b3_h_maaiveld != null) mv = at.b3_h_maaiveld; if (at.identificatie && eigen.id && String(at.identificatie).endsWith(String(eigen.id))) isEigen = true; }
@@ -371,13 +413,16 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
       g3d.push([isEigen ? 1 : perceel && zsBinnenP(c[0], c[1], perceel) ? 2 : 0, vv, faces.map(([t, r]) => [t, ...r.map((i) => map.get(i))])]);
     }
   }
-  const vlak = (lst) => { const o = []; for (const f of lst) for (const r of zsRingen(f.geometry)) { const q = zsKnip(lok(r), r2d); if (q.length >= 3 && Math.abs(zsOpp(q)) > 0.5) o.push(zsPlat(q)); } return o; };
+  // BGT areas: [outer ring, ...holes] as flat lists, drawn with the even-odd rule so the holes stay open
+  const ring = (r) => { const q = zsKnip(lok(r), r2d); return q.length >= 3 && Math.abs(zsOpp(q)) > 0.5 ? zsPlat(q) : null; };
+  const vlak = (lst) => { const o = []; for (const f of lst) for (const poly of zsPolygonen(f.geometry)) { const b = ring(poly[0]); if (b) o.push([b, ...poly.slice(1).map(ring).filter(Boolean)]); } return o; };
   let b64 = ""; for (let i = 0; i < HR.length; i += 8192) b64 += String.fromCharCode(...HR.subarray(i, i + 8192));
   let bm = ""; for (let i = 0; i < masker.length; i += 8192) bm += String.fromCharCode(...masker.subarray(i, i + 8192));
-  const d = { v: 1, ssc: SSC_VERSION, t: Date.now(), lat, lon, rg: RG, r2d, conv: G * 180 / Math.PI, rd: [X0, Y0], raster: btoa(b64), boommasker: btoa(bm),
+  const d = { v: 2, ssc: SSC_VERSION, t: Date.now(), lat, lon, rg: RG, r2d, conv: G * 180 / Math.PI, rd: [X0, Y0], raster: btoa(b64), boommasker: btoa(bm),
     panden: panden.filter((b) => Math.max(Math.abs(b.c[0]), Math.abs(b.c[1])) <= r2d).map((b) => [b.h, b.soort, ...zsPlat(b.p)]),
     perceel: perceel ? zsPlat(perceel) : [], groen: vlak(groen), verhard: vlak(verhard), wegen: vlak(weg), bomen, g3d, voor, achter, terras,
     luchtfoto: lagen.aerial !== false };
+  if (!bag3d) d.bag3d_fout = true;
   return d;
 }
 
@@ -514,14 +559,15 @@ function rzLaad(hass, c, voortgang, vers = false) {
   const fout = SSC_ERR.get(k);
   if (fout && !RZ_CACHE.has(k) && Date.now() - fout.t < Math.min(3600000, 60000 * 2 ** (fout.n - 1))) return Promise.reject(fout.e);
   if (!RZ_CACHE.has(k)) {
-    const dagen = c.cache_days ?? 30, dbk = "v1:" + k;
+    // "v2:" since 0.2.7 (own parcel with holes, BGT holes): models built by older versions are not used again
+    const dagen = c.cache_days ?? 30, dbk = "v2:" + k;
     const p = (async () => {
       if (dagen > 0 && !vers) {
         const oud = await sscGet(dbk);
-        if (oud && oud.v === 1 && Date.now() - (oud.t || 0) < dagen * 86400000) { voortgang(tr("cached")); return oud; }
+        if (oud && oud.v === 2 && Date.now() - (oud.t || 0) < dagen * 86400000) { voortgang(tr("cached")); return oud; }
       }
       const d = await zsBouw(c, hass, voortgang);
-      if (dagen > 0) sscPut(dbk, d);
+      if (dagen > 0 && !d.bag3d_fout) sscPut(dbk, d);   // a model with fallback blocks is kept for this page only
       return d;
     })();
     RZ_CACHE.set(k, p.then((d) => { SSC_ERR.delete(k); return rzBereid(JSON.parse(JSON.stringify(d))); })
@@ -853,7 +899,7 @@ class SunShadowCard extends HTMLElement {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d;
     if (!inh.querySelector(".vlak")) {
       inh.innerHTML = `<div class="vlak d3"><div class="svg" role="img" aria-label="${rzEsc(tr("t_3d"))}"></div><div class="bron">${sscBron(false, true)}</div></div><div class="legenda"><span><i style="background:#7088a0"></i>${tr("building")}</span><span><i style="background:#d8b45a"></i>${tr("facade_sun")}</span><span><i style="background:#5b8def"></i>${tr("facade_shade")}</span><span><i style="background:#4f7d4a"></i>${tr("tree")}</span><span><i style="background:#e0b050;border-radius:50%"></i>${tr("terrace")}</span></div>
-`;
+${d.bag3d_fout ? `<div class="uitleg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("bag3d_fallback", tr("refresh")))}</div>` : ""}`;
       const v = inh.querySelector(".vlak .svg");
       v.addEventListener("pointerdown", (e) => { try { v.setPointerCapture(e.pointerId); } catch (x) {} this._sl = { x: e.clientX, y: e.clientY, rot: Z.rot ?? this._autoRot ?? 160, tilt: Z.tilt }; v.style.cursor = "grabbing"; });
       v.addEventListener("pointermove", (e) => {
@@ -889,8 +935,8 @@ class SunShadowCard extends HTMLElement {
     let grond = "", schaduw = "", boomSch = "", baanA = "", baanV = "", uren = "";
     // grond: wegen, groen, perceel
     const pad = (p, z = 0) => { let s = ""; for (let i = 0; i < p.length; i += 2) s += (i ? " L" : "M") + P(p[i], p[i + 1], z); return s + "Z"; };
-    for (const p of d.groen) grond += `<path d="${pad(p)}" fill="rgba(90,140,80,0.16)"/>`;
-    for (const p of d.wegen) grond += `<path d="${pad(p)}" fill="rgba(150,150,150,0.16)"/>`;
+    for (const p of d.groen) grond += `<path d="${p.map((r) => pad(r)).join(" ")}" fill-rule="evenodd" fill="rgba(90,140,80,0.16)"/>`;
+    for (const p of d.wegen) grond += `<path d="${p.map((r) => pad(r)).join(" ")}" fill-rule="evenodd" fill="rgba(150,150,150,0.16)"/>`;
     if (d.perceel.length) grond += `<path d="${pad(d.perceel)}" fill="rgba(216,180,90,0.07)" stroke="#d8b45a" stroke-width="0.35" stroke-dasharray="1 0.8"/>`;
     // schaduw: gebouwvlakken en boomkronen geprojecteerd op de grond
     if (op) {
@@ -1029,7 +1075,8 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const donker = !!(this._hass.themes && this._hass.themes.darkMode);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
     ctx.fillStyle = donker ? "#1d1b1a" : "#ecebe7"; ctx.fillRect(0, 0, px, px);
-    const poly = (p, fill, stroke, lw) => { ctx.beginPath(); for (let i = 0; i < p.length; i += 2) { const X = SX(p[i]), Y = SY(p[i + 1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * dpr; ctx.stroke(); } };
+    // p = flat ring [x,y,..] or a BGT area [outer, ...holes] (even-odd fill keeps the holes open)
+    const poly = (p, fill, stroke, lw) => { ctx.beginPath(); for (const r of Array.isArray(p[0]) ? p : [p]) { for (let i = 0; i < r.length; i += 2) { const X = SX(r[i]), Y = SY(r[i + 1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.closePath(); } if (fill) { ctx.fillStyle = fill; ctx.fill("evenodd"); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * dpr; ctx.stroke(); } };
     // achtergrond: luchtfoto (RD-noord → ware noorden: draaien met de meridiaanconvergentie) of eigen vlakken
     let foto = false;
     if (Z.luchtfoto) {

@@ -19,6 +19,7 @@ jobs:
       - name: Check and build
         run: |
           node --check src/sun-shadow-card.js
+          node --test tests/*.test.mjs
           python3 scripts/build.py --tag "${GITHUB_REF_NAME}"
       - name: Publish release with the card file
         env:

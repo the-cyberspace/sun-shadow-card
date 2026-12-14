@@ -1,11 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.2.7 — 2026-12-14
 
+- Fix: the "Garden" zoom of the map could open on a field next to the house instead of the own plot (#1). The card
+  kept the last BRK parcel that contained the location and ignored holes in parcels, so a large municipal parcel
+  with the own plot as a hole could win. It now takes the smallest parcel that contains the location and skips a
+  parcel when the location lies in one of its holes. This also fixes the outbuildings (only buildings on the own
+  plot), the garden share and the sun calendar for the garden.
+- Holes also count for BAG footprints (inner courtyards are no longer treated as building) and for BGT areas, which
+  are now drawn with their holes open.
+- Models built by older versions are not used again: the IndexedDB cache key is now `v2:`. After the update the
+  card builds the map once from fresh data; there is no need to press "Refresh map data".
+- 3DBAG: each page is tried three times (after 2 and 5 seconds). When 3DBAG stays unreachable the card no longer
+  fails as a whole: it draws flat-roofed blocks from the BAG footprint and the AHN4 height, shows a short note in the
+  3D view (English, Dutch, German, French), and does not cache that model, so the next page load tries 3DBAG again.
+- Tests for the data builder (`tests/`, `node --test`), run in CI.
+- Thanks to the reporter of #1 for the careful analysis and the tested patch, which this fix is based on.
 - Live demo on GitHub Pages (`demo/`, `scripts/build_demo.py`, workflow `Live demo`): the real card with recorded
   sample data for a public location in Gouda, light and dark mode and a simple editor. The demo makes no requests to
-  PDOK or 3DBAG. No changes to the card itself.
+  PDOK or 3DBAG.
 - README: status and statistics badges, the main screenshot and a link to the live demo at the top.
+- README: a short Support section.
 
 ## 0.2.6 — 2026-12-13
 

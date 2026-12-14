@@ -364,7 +364,11 @@ card editor it waits until you stop typing. See [docs/data-usage.md](docs/data-u
 - For the terrace and both facades, a horizon profile (every 2°) is ray-cast through that raster. A spot has sun
   when the sun is above that horizon. A facade also needs the sun in front of it.
 - The sun position uses the NOAA approximation. The clear-sky irradiance on the facades uses the Meinel model.
-- The 3D view draws the 3DBAG LoD 2.2 roofs and walls with projected shadows.
+- The 3D view draws the 3DBAG LoD 2.2 roofs and walls with projected shadows. When 3DBAG stays unreachable (each
+  page is tried three times), the buildings are drawn as flat-roofed blocks from the BAG footprint and the AHN4
+  height, and the card says so. That model is not cached, so the next page load tries 3DBAG again.
+- The own parcel is the smallest BRK parcel that contains the location. Holes in parcels count: a large municipal
+  parcel that has the own plot as a hole is skipped.
 - RD New coordinates are rotated to true north (meridian convergence). This keeps shadows aligned with the aerial
   photo.
 
@@ -401,7 +405,8 @@ To run it locally: `python3 scripts/build_demo.py --mdi <path to mdi.js from the
 `python3 -m http.server -d _site`. Optional query parameters: `?date=2026-06-21&time=14:00&views=3d,map&lang=nl&theme=dark`.
 
 The source is `src/sun-shadow-card.js`. Run `python3 scripts/build.py` to copy it to `dist/` and check the version,
-the credits, the translations and that no private addresses are in the file. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
+the credits, the translations and that no private addresses are in the file. `node --test tests/*.test.mjs` runs
+the tests of the data builder with a small synthetic neighbourhood and no network. Releases are built by GitHub Actions from a `vX.Y.Z` tag.
 
 ## Support this project
 
