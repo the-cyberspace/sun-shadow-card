@@ -92,6 +92,7 @@
         configs[i] = { type, ...c, latitude: PLACE.latitude, longitude: PLACE.longitude, radius: RADIUS };
         try { el.setConfig(configs[i]); el.hass = hass; } catch (e) { console.warn(e); }
         document.getElementById("yaml").textContent = kit.toYaml(configs[i]);
+        document.getElementById("pick").options[i].text = `${i + 1}. view: ${configs[i].view}`;
       },
     });
     document.getElementById("yaml").textContent = kit.toYaml(cfg);
@@ -112,7 +113,12 @@
     pick.addEventListener("change", () => showEditor(Number(pick.value)));
     showEditor(0);
     document.getElementById("dark").addEventListener("change", (e) => { dark = e.target.checked; applyTheme(); push(); });
-    document.getElementById("lang").addEventListener("change", (e) => { lang = e.target.value; push(); showEditor(Number(pick.value)); });
+    // the card builds its titles and buttons once: rebuild the cards in the new language (the map data stays loaded)
+    document.getElementById("lang").addEventListener("change", (e) => {
+      lang = e.target.value; hass = makeHass();
+      cards.forEach((c, i) => { c.setConfig({ ...configs[i], language: configs[i].language || lang }); c.hass = hass; });
+      showEditor(Number(pick.value));
+    });
   };
 
   const s = document.createElement("script");
