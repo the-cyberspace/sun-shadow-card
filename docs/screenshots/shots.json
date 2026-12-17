@@ -55,7 +55,7 @@
       "name": "card-editor",
       "kind": "editor",
       "alt": "The visual card editor in Home Assistant: location, radius, view and the other options of the Sun & Shadow card, with a live preview",
-      "wait": 8,
+      "wait": 25,
       "height": 1100,
       "card": {
         "type": "custom:sun-shadow-card",

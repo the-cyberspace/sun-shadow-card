@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.2.8";
+const SSC_VERSION = "0.3.0";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -48,7 +48,7 @@ const SSC_I18N = {
     ns_head_before: "the sun is still down · rises at {0}", ns_head_set: "the sun has set",
     e_view: "View", e_v_3d: "3D shadow view", e_v_map: "Shadow / sun-hours map", e_v_day: "Day chart", e_v_year: "Sun calendar", e_v_now: "Now & later",
     e_address: "Dutch address (optional, default = Home Assistant home location)", e_latitude: "Latitude", e_longitude: "Longitude",
-    e_radius: "Radius (empty = 60 m)", e_title: "Title (empty = default)", e_layers: "Layers", e_trees: "Trees (AHN4)",
+    e_radius: "Radius (empty = 60 m)", e_title: "Title (empty = default)", e_icon: "Icon", e_layers: "Layers", e_trees: "Trees (AHN4)",
     e_roads: "Roads and green areas (BGT)", e_aerial: "Aerial photo", e_advanced: "Advanced",
     e_front_azimuth: "Front facade direction (empty = automatic)", e_cache_days: "Cache map data (days, 0 = off)",
     e_language: "Language (empty = Home Assistant language)", e_now_sensors: "Now & later (sensors)",
@@ -89,7 +89,7 @@ const SSC_I18N = {
     ns_head_before: "de zon is nog onder · komt op om {0}", ns_head_set: "de zon is onder",
     e_view: "Weergave", e_v_3d: "3D-schaduwweergave", e_v_map: "Schaduw-/zonurenkaart", e_v_day: "Daggrafiek", e_v_year: "Zonnekalender", e_v_now: "Nu & straks",
     e_address: "Nederlands adres (optioneel, standaard = thuislocatie van Home Assistant)", e_latitude: "Breedtegraad", e_longitude: "Lengtegraad",
-    e_radius: "Straal (leeg = 60 m)", e_title: "Titel (leeg = standaard)", e_layers: "Lagen", e_trees: "Bomen (AHN4)",
+    e_radius: "Straal (leeg = 60 m)", e_title: "Titel (leeg = standaard)", e_icon: "Icoon", e_layers: "Lagen", e_trees: "Bomen (AHN4)",
     e_roads: "Wegen en groen (BGT)", e_aerial: "Luchtfoto", e_advanced: "Geavanceerd",
     e_front_azimuth: "Richting van de voorgevel (leeg = automatisch)", e_cache_days: "Kaartdata bewaren (dagen, 0 = uit)",
     e_language: "Taal (leeg = taal van Home Assistant)", e_now_sensors: "Nu & straks (sensoren)",
@@ -130,7 +130,7 @@ const SSC_I18N = {
     ns_head_before: "le soleil n'est pas encore levé · se lève à {0}", ns_head_set: "le soleil est couché",
     e_view: "Vue", e_v_3d: "Vue 3D des ombres", e_v_map: "Carte des ombres / heures d'ensoleillement", e_v_day: "Graphique journalier", e_v_year: "Calendrier solaire", e_v_now: "Maintenant et plus tard",
     e_address: "Adresse aux Pays-Bas (facultatif, par défaut = emplacement du domicile dans Home Assistant)", e_latitude: "Latitude", e_longitude: "Longitude",
-    e_radius: "Rayon (vide = 60 m)", e_title: "Titre (vide = par défaut)", e_layers: "Couches", e_trees: "Arbres (AHN4)",
+    e_radius: "Rayon (vide = 60 m)", e_title: "Titre (vide = par défaut)", e_icon: "Icône", e_layers: "Couches", e_trees: "Arbres (AHN4)",
     e_roads: "Routes et espaces verts (BGT)", e_aerial: "Photo aérienne", e_advanced: "Avancé",
     e_front_azimuth: "Orientation de la façade avant (vide = automatique)", e_cache_days: "Mettre en cache les données cartographiques (jours, 0 = désactivé)",
     e_language: "Langue (vide = langue de Home Assistant)", e_now_sensors: "Maintenant et plus tard (capteurs)",
@@ -171,7 +171,7 @@ const SSC_I18N = {
     ns_head_before: "die Sonne ist noch nicht aufgegangen · geht um {0} auf", ns_head_set: "die Sonne ist untergegangen",
     e_view: "Ansicht", e_v_3d: "3D-Schattenansicht", e_v_map: "Schatten-/Sonnenstundenkarte", e_v_day: "Tagesdiagramm", e_v_year: "Sonnenkalender", e_v_now: "Jetzt & später",
     e_address: "Niederländische Adresse (optional, Standard = Zuhause-Standort von Home Assistant)", e_latitude: "Breitengrad", e_longitude: "Längengrad",
-    e_radius: "Radius (leer = 60 m)", e_title: "Titel (leer = Standard)", e_layers: "Ebenen", e_trees: "Bäume (AHN4)",
+    e_radius: "Radius (leer = 60 m)", e_title: "Titel (leer = Standard)", e_icon: "Symbol", e_layers: "Ebenen", e_trees: "Bäume (AHN4)",
     e_roads: "Straßen und Grünflächen (BGT)", e_aerial: "Luftbild", e_advanced: "Erweitert",
     e_front_azimuth: "Ausrichtung der Vorderfassade (leer = automatisch)", e_cache_days: "Kartendaten zwischenspeichern (Tage, 0 = aus)",
     e_language: "Sprache (leer = Sprache von Home Assistant)", e_now_sensors: "Jetzt & später (Sensoren)",
@@ -428,38 +428,70 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
 
 const RZ_R = Math.PI / 180;
 const RZ_CSS = `
-  :host { display: block; }
-  ha-card { padding: var(--ha-space-4, 16px); container-type: inline-size; overflow: hidden; }
-  .kop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: var(--ha-space-3, 12px); }
-  .titel { font-size: var(--ha-font-size-l, 16px); font-weight: 500; color: var(--primary-text-color); }
+  :host { display: block; --tc-accent: var(--sun-shadow-accent-color, light-dark(#946B1E, #D6B26A)); }
+  /* tc-style 1: shared card style, see STYLE.md (keep identical in every card) */
+  ha-card { box-sizing: border-box; height: 100%; overflow: hidden; padding: var(--ha-space-4, 16px); display: flex; flex-direction: column; gap: var(--ha-space-3, 12px); }
+  .tc-head { display: flex; align-items: center; gap: var(--ha-space-3, 12px); min-width: 0; flex-wrap: wrap; }
+  .tc-icon { flex: none; width: 36px; height: 36px; border-radius: var(--ha-border-radius-pill, 9999px); display: inline-flex; align-items: center; justify-content: center; color: var(--tc-accent); background: color-mix(in srgb, var(--tc-accent) 20%, transparent); --mdc-icon-size: 24px; }
+  .tc-titles { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
+  .tc-title { font-size: var(--ha-font-size-l, 16px); font-weight: var(--ha-font-weight-medium, 500); line-height: var(--ha-line-height-condensed, 1.2); color: var(--primary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tc-sub { font-size: var(--ha-font-size-s, 12px); line-height: var(--ha-line-height-condensed, 1.2); color: var(--secondary-text-color); margin-top: 2px; overflow-wrap: anywhere; }
+  .tc-aside { display: flex; align-items: center; gap: var(--ha-space-2, 8px); flex-wrap: wrap; margin-left: auto; }
+  .tc-msg { display: flex; align-items: center; gap: var(--ha-space-2, 8px); padding: var(--ha-space-2, 8px) 0; font-size: var(--ha-font-size-m, 14px); line-height: var(--ha-line-height-normal, 1.6); color: var(--secondary-text-color); }
+  .tc-msg > ha-icon { flex: none; --mdc-icon-size: 24px; color: var(--secondary-text-color); }
+  .tc-msg.warning > ha-icon { color: var(--warning-color, #ffa600); }
+  .tc-msg.error > ha-icon { color: var(--error-color, #db4437); }
+  .tc-msg > ha-spinner { flex: none; --ha-spinner-indicator-color: var(--tc-accent); }
+  .tc-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; min-width: 32px; box-sizing: border-box; padding: 0 12px; border-radius: var(--ha-border-radius-pill, 9999px); border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); font: inherit; font-size: var(--ha-font-size-s, 12px); cursor: pointer; }
+  .tc-btn[aria-pressed="true"], .tc-btn[aria-selected="true"] { background: color-mix(in srgb, var(--tc-accent) 20%, transparent); border-color: color-mix(in srgb, var(--tc-accent) 60%, transparent); }
+  .tc-btn > ha-icon { --mdc-icon-size: 18px; pointer-events: none; }
+  :is(button, a, input, [tabindex]):focus-visible { outline: 2px solid var(--tc-accent); outline-offset: 2px; }
+  .tc-chart { position: relative; }
+  .tc-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .tc-chart svg text { font-family: inherit; font-size: 11px; fill: var(--secondary-text-color); }
+  .tc-grid { stroke: var(--divider-color); stroke-width: 1; }
+  .tc-mark { stroke: var(--secondary-text-color); stroke-width: 1; stroke-dasharray: 4 3; }
+  .tc-line { fill: none; stroke: var(--tc-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .tc-line.forecast { stroke-dasharray: 6 4; }
+  .tc-cursor { stroke: var(--secondary-text-color); stroke-width: 1; }
+  .tc-tip { font-size: var(--ha-font-size-s, 12px); padding: 4px 8px; border-radius: var(--ha-border-radius-md, 8px); background: var(--card-background-color, #fff); color: var(--primary-text-color); border: 1px solid var(--divider-color); white-space: nowrap; pointer-events: none; }
+  .tc-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+  .tc-legend i { display: inline-block; width: 16px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--tc-accent); }
+  .tc-legend i.line { height: 0; border-radius: 0; background: none; border-top: 2px solid var(--tc-accent); }
+  .tc-legend i.dash { border-top-style: dashed; }
+  .tc-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px var(--ha-space-2, 8px); font-size: var(--ha-font-size-xs, 10px); line-height: 1.4; color: var(--secondary-text-color); }
+  .tc-foot a, .tc-foot button { color: inherit; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); background: none; border: 0; padding: 0; cursor: pointer; }
+  /* tc-style 1 end */
+  ha-card { container-type: inline-size; }
   .sub { font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); font-variant-numeric: tabular-nums; }
   .vlak { position: relative; width: 100%; overflow: hidden; border-radius: var(--ha-border-radius-lg, 12px); background: color-mix(in srgb, var(--primary-text-color) 3%, transparent); user-select: none; -webkit-user-select: none; }
   .vlak.d3 { aspect-ratio: 16 / 10; max-height: 62vh; touch-action: none; cursor: grab; }
   .vlak.kaart { aspect-ratio: 1 / 1; max-height: 78vh; cursor: crosshair; }
   .vlak svg, .vlak canvas, .vlak .svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .rij { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: var(--ha-space-3, 12px); }
-  button.k, input.k { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--divider-color); background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); color: var(--primary-text-color); font: inherit; font-size: var(--ha-font-size-s, 13px); cursor: pointer; box-sizing: border-box; }
-  button.k.aan { background: color-mix(in srgb, var(--amber-color, #d4a24c) 22%, transparent); border-color: color-mix(in srgb, var(--amber-color, #d4a24c) 60%, transparent); }
+  button.k, input.k { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 32px; height: 32px; padding: 0 12px; border-radius: var(--ha-border-radius-pill, 9999px); border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); font: inherit; font-size: var(--ha-font-size-s, 12px); cursor: pointer; box-sizing: border-box; }
+  button.k.aan { background: color-mix(in srgb, var(--tc-accent) 20%, transparent); border-color: color-mix(in srgb, var(--tc-accent) 60%, transparent); }
   button.k ha-icon { --mdc-icon-size: 18px; pointer-events: none; }
-  button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
   input.k[type=date] { color-scheme: light dark; padding: 0 8px; }
-  input[type=range] { flex: 1; min-width: 140px; accent-color: var(--amber-color, #d4a24c); }
+  input[type=range] { flex: 1; min-width: 140px; accent-color: var(--tc-accent); }
   .uitleg { margin-top: var(--ha-space-3, 12px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); line-height: 1.5; }
-  .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
-  .legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
+  .legenda i { display: inline-block; width: 16px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  /* data colours */
   /* dark theme: the navy shadow swatch (rgba(8,18,40,.6)) would vanish on a dark card: lighter navy + light outline */
   .legenda.donker i.schaduw { background: #2c3a5e !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
   .legenda.donker i.schaduw.kaal { background: rgba(44, 58, 94, 0.45) !important; }
+  /* end data colours */
   .punt { margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); }
   .punt .sub { margin-left: 6px; }
   .tabel { width: 100%; overflow-x: auto; }
-  div.leeg { display: flex; align-items: center; gap: var(--ha-space-2, 8px); padding: var(--ha-space-2, 8px) 0; font-size: var(--ha-font-size-m, 14px); color: var(--secondary-text-color); }
-  .laden { padding: 24px 0; text-align: center; color: var(--secondary-text-color); font-size: var(--ha-font-size-m, 14px); }
   svg text { font-family: inherit; }
+  /* data colours */
   .bron { position: absolute; right: 0; bottom: 0; max-width: 100%; box-sizing: border-box; padding: 2px 6px; border-top-left-radius: 6px; background: rgba(255,255,255,0.72); color: #333; font-size: 10px; line-height: 1.35; text-align: right; }
-  .bron a, .voet a { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,0.6); }
-  .voet { margin-top: var(--ha-space-2, 8px); font-size: 10px; color: var(--secondary-text-color); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .voet button { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+  /* end data colours */
+  .bron a { color: inherit; text-decoration: underline; text-decoration-color: rgba(127,127,127,0.6); }
+  .voet button { text-decoration: underline; }
   .ns-kop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--ha-space-2, 8px); }
   .ns-knoppen { display: flex; gap: 6px; margin-left: auto; }
   .ns-rij { display: grid; grid-template-columns: 170px minmax(0, 1fr); column-gap: var(--ha-space-4, 16px); align-items: end; margin-bottom: var(--ha-space-2, 8px); }
@@ -749,6 +781,7 @@ class SunShadowCard extends HTMLElement {
         { type: "grid", name: "", schema: [{ name: "latitude", selector: { number: { mode: "box", step: "any" } } }, { name: "longitude", selector: { number: { mode: "box", step: "any" } } }] },
         { name: "radius", default: 60, selector: { number: { min: 30, max: 120, step: 10, unit_of_measurement: "m", mode: "slider" } } },
         { name: "title", selector: { text: {} } },
+        { name: "icon", selector: { icon: {} } },
         { type: "expandable", name: "layers", title: t("e_layers"), schema: [{ name: "trees", selector: { boolean: {} } }, { name: "roads", selector: { boolean: {} } }, { name: "aerial", selector: { boolean: {} } }] },
         { type: "expandable", name: "", flatten: true, title: t("e_advanced"), schema: [
           { name: "front_azimuth", selector: { number: { min: 0, max: 359, step: 1, unit_of_measurement: "°", mode: "box" } } },
@@ -830,7 +863,8 @@ class SunShadowCard extends HTMLElement {
     this._laatst = Date.now();
     const sr = this.shadowRoot;
     if (!this._opgebouwd) {
-      sr.innerHTML = `<style>${RZ_CSS}</style><ha-card><div class="kop">${this._c.titel === "" ? "<span></span>" : `<span class="titel">${rzEsc(this._titel())}</span>`}<span class="sub" id="kop"></span></div><div id="inhoud"></div><div class="voet"><span class="vb"></span><button class="vn" title="${rzEsc(tr("refresh"))}">${rzEsc(tr("refresh"))}</button></div></ha-card>`;
+      const kop = this._c.titel === "" ? `<span class="sub" id="kop" hidden></span>` : `<div class="tc-head"><ha-icon class="tc-icon" icon="${rzEsc(this._c.icon || "mdi:weather-sunny")}"></ha-icon><div class="tc-titles"><div class="tc-title">${rzEsc(this._titel())}</div><div class="tc-sub sub" id="kop"></div></div></div>`;
+      sr.innerHTML = `<style>${RZ_CSS}</style><ha-card>${kop}<div id="inhoud"></div><div class="tc-foot voet"><span class="vb"></span><button class="vn" title="${rzEsc(tr("refresh"))}">${rzEsc(tr("refresh"))}</button></div></ha-card>`;
       sr.querySelector(".vn").addEventListener("click", () => this._vernieuw());
       this._opgebouwd = true; this._bouw = null;
     }
@@ -838,8 +872,8 @@ class SunShadowCard extends HTMLElement {
     const vb = sr.querySelector(".vb"), w = this._c.weergave;
     // credits: on the 3D view and map they sit in the bottom-right corner of the drawing, otherwise below the card
     if (vb) vb.innerHTML = w === "3d" || w === "kaart" ? "" : sscBron(false, true);
-    if (this._fout) { inh.innerHTML = `<div class="leeg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("not_loaded"))} (${rzEsc(this._fout)})</div>`; this._bouw = null; return; }
-    if (!this._d) { inh.innerHTML = `<div class="laden">${rzEsc(tr("loading"))}</div>`; return; }
+    if (this._fout) { inh.innerHTML = `<div class="tc-msg error" role="alert"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${rzEsc(tr("not_loaded"))} (${rzEsc(this._fout)})</span></div>`; this._bouw = null; return; }
+    if (!this._d) { inh.innerHTML = `<div class="tc-msg" role="status"><ha-spinner size="small"></ha-spinner><span class="laden">${rzEsc(tr("loading"))}</span></div>`; return; }
     if (w === "3d") this._teken3d(); else if (w === "kaart") this._tekenKaart(); else if (w === "dag") this._tekenDag(); else if (w === "nustraks") this._tekenNuStraks(); else this._tekenJaar();
   }
 
@@ -1451,7 +1485,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
         uitTekst.push(t);
       }
     }
-    if (!pl.length) rijen = `<div class="leeg"><ha-icon icon="mdi:information-outline"></ha-icon> ${rzEsc(tr("ns_no_places"))}</div>`;
+    if (!pl.length) rijen = `<div class="tc-msg" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${rzEsc(tr("ns_no_places"))}</span></div>`;
     const as = []; for (let u = 4; u <= 22; u += 2) as.push(`<span style="left:${pct(u * 60)}%">${String(u).padStart(2, "0")}</span>`);
     // ---------- irradiance chart ----------
     const helder = (el) => el <= 0 ? 0 : 1098 * Math.sin(el * RZ_R) * Math.exp(-0.057 / Math.sin(el * RZ_R));   // Haurwitz, W/m²
@@ -1543,5 +1577,5 @@ if (!customElements.get(SSC_TAG)) customElements.define(SSC_TAG, SunShadowCard);
 window.customCards = window.customCards || [];
 if (!window.customCards.some((c) => c.type === SSC_TAG)) window.customCards.push({ type: SSC_TAG, name: "Sun & Shadow card (NL)", preview: false,
   description: "3D/2D shadow map, day chart, sun calendar and now & later for any Dutch address (PDOK, 3DBAG, AHN4)", documentationURL: "https://github.com/the-cyberspace/sun-shadow-card" });
-console.info("%c sun-shadow-card " + SSC_VERSION, "color:#d8b45a");
+console.info(`%c SUN-SHADOW-CARD %c ${SSC_VERSION} `, "color:#fff;background:#946B1E;font-weight:700", "color:#946B1E;background:#fff");
 })();

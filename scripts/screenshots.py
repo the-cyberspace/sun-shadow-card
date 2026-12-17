@@ -216,7 +216,7 @@ def shoot_dashboard(page, ha: HA, spec: dict, shot: dict, out: Path) -> None:
     page.wait_for_timeout(int(shot.get("wait", 6) * 1000))
     handle = page.evaluate_handle(
         "(a) => window.__prepareShot(...a)",
-        [spec["width"], spec["margin"], spec["gap"]],
+        [shot.get("width", spec["width"]), spec["margin"], spec["gap"]],
     )
     page.wait_for_timeout(int(shot.get("settle", 2) * 1000))
     handle.as_element().screenshot(path=str(out), animations="disabled", caret="hide")
@@ -258,7 +258,7 @@ def shoot_page(page, ha: HA, spec: dict, shot: dict, out: Path) -> None:
     page.wait_for_timeout(int(shot.get("wait", 4) * 1000))
     box = page.evaluate(
         "(a) => window.__preparePage(...a)",
-        [spec["width"], shot.get("selector", ""), shot.get("max_height", 900)],
+        [shot.get("width", spec["width"]), shot.get("selector", ""), shot.get("max_height", 900)],
     )
     page.mouse.move(1, 1)
     page.wait_for_timeout(800)
@@ -337,7 +337,7 @@ def run(spec: dict, only: list[str]) -> None:
                 lang = shot.get("language", spec["language"])
                 ctx = browser.new_context(
                     viewport={
-                        "width": spec["width"] + (0 if kind == "page" else 200),
+                        "width": shot.get("width", spec["width"]) + (0 if kind == "page" else 200),
                         "height": shot.get("height", 1400),
                     },
                     device_scale_factor=spec["scale"],
@@ -352,6 +352,8 @@ def run(spec: dict, only: list[str]) -> None:
                 for js in (spec.get("init_js"), shot.get("init_js")):
                     if js:
                         ctx.add_init_script(js)
+                if spec.get("init_js_from"):  # for example a demo layer on top of hass
+                    ctx.add_init_script((ROOT / spec["init_js_from"]).read_text(encoding="utf-8"))
                 page = ctx.new_page()
                 errors: list[str] = []
                 page.on("pageerror", lambda e, errs=errors: errs.append(str(e)[:200]))

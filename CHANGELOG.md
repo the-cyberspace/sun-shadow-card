@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — 2026-12-17
+
+- New look, shared with the other cards of the-cyberspace (see `STYLE.md`): a header row with an icon (option
+  `icon`), title and subtitle; the same spacing (16 px padding, 12 px between blocks); and the same loading, error
+  and empty states (an icon and a short text below the header, a spinner while loading).
+- One muted accent colour from the icon family (`#946B1E` light, `#D6B26A` dark), following the light or dark mode
+  of Home Assistant. Override it with `--sun-shadow-accent-color`. Everything else uses Home Assistant theme variables
+  (spacing, radius, font sizes).
+- Charts and legends in the shared style: 2 px lines, bands in the accent, the legend below the chart, buttons as
+  outlined pills with the accent for the selected one.
+- New test `tests/style.test.mjs` checks the shared style (CSS block, accent, header, states, card API).
+- Errors loading map data show in the error colour with a short reason; loading shows a spinner.
+
 ## 0.2.8 — 2026-12-14
 
 - Fix: in a dark theme the "shadow" swatch in the map legend was almost invisible (dark navy, no border, on a dark

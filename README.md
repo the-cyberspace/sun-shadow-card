@@ -129,7 +129,8 @@ Add one card per view. All cards on a page share the chosen date and time, the t
 | `layers` | all `true` | `trees` (AHN4 tree crowns, also used for shade), `roads` (BGT roads, paving and green areas), `aerial` (aerial photo under the map). |
 | `front_azimuth` | automatic | Compass direction the front facade faces, in degrees. The default is the side facing the nearest road. |
 | `terrace` | automatic | Terrace point `[x, y]` in metres east/north of the address point. The default is 2.5 m behind the rear facade. |
-| `title` | per view | Card title. Use `""` to hide it. |
+| `title` | per view | Card title. Use `""` to hide the header row. |
+| `icon` | `mdi:weather-sunny` | Icon in the header. |
 | `language` | Home Assistant language | `en`, `nl`, `fr` or `de`. |
 | `cache_days` | `30` | How long the computed map model is kept in the browser (IndexedDB). `0` turns caching off. |
 | `places` | terrace, garden, rear and front facade | Only for `view: now`. List of places, see below. |
@@ -196,6 +197,20 @@ title: Town hall
 language: en
 cache_days: 30
 ```
+
+## Look and theming
+
+The card follows the shared [card style](STYLE.md) of the cards of the-cyberspace: a standard Home Assistant card
+with only theme variables, so it works in every theme, light and dark. It has a header row with an icon, the same
+spacing and the same loading, error and empty states as the other cards, and one muted accent colour
+(`#946B1E` in light mode, `#D6B26A` in dark mode). Change the accent in your theme:
+
+```yaml
+my-theme:
+  sun-shadow-accent-color: "#2E7D32"
+```
+
+The colours of the drawing itself (sun, shadow, buildings, trees) have a meaning and are not changed by the accent.
 
 ## Languages
 
