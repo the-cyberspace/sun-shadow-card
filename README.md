@@ -23,6 +23,17 @@
   <img alt="3D shadow view and shadow map of the town hall on the Markt in Gouda (public example location) on 21 June at 16:00" src="docs/images/3d-view-and-shadow-map-light.png">
 </picture>
 
+*Example dashboard: the 3D shadow view and the shadow map of the town hall on the Markt in Gouda (public example
+location) on 21 June at 16:00.*
+
+**See it in action.** Screenshot from a clean Home Assistant 2026.12 test instance, with public demo locations
+only: the visual card editor with a live preview.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-editor-dark.png">
+  <img alt="The visual card editor in Home Assistant: location, radius, view and the other options of the Sun & Shadow card, with a live preview" src="docs/images/card-editor-light.png" width="560">
+</picture>
+
 > **Try it live in your browser (no install required):** the [live demo](https://the-cyberspace.github.io/sun-shadow-card/)
 > runs the real card with recorded sample data for a public location in Gouda, in light and dark mode, with a simple
 > card editor.
@@ -97,17 +108,6 @@ cards:
 ```
 
 Leave out `latitude` and `longitude` to use your Home Assistant home location, or use `address: "Street 1, Town"`.
-
-## How it looks in Home Assistant
-
-Screenshots from a clean Home Assistant 2026.12 test instance, with public demo locations only.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-editor-dark.png">
-  <img alt="The visual card editor in Home Assistant: location, radius, view and the other options of the Sun & Shadow card, with a live preview" src="docs/images/card-editor-light.png" width="720">
-</picture>
-
-*The visual card editor with a live preview.*
 
 ## Configuration
 
