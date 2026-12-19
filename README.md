@@ -211,36 +211,6 @@ my-theme:
 
 The colours of the drawing itself (sun, shadow, buildings, trees) have a meaning and are not changed by the accent.
 
-## Languages
-
-The card, its visual editor and its error messages are available in English, Dutch (Nederlands), French (Français)
-and German (Deutsch). The card follows the language of your Home Assistant profile; set `language` to choose one
-yourself. Other languages fall back to English. Dates and month names come from your browser in the same language.
-
-### Contributing a translation
-
-All texts are in the `SSC_I18N` object at the top of `src/sun-shadow-card.js`. To add or improve a language:
-
-1. Copy the `en` block, give it the two-letter language code and translate the texts. Keep the keys and the `{0}`,
-   `{1}` … placeholders unchanged.
-2. Add the language to `LANGUAGES` in `scripts/check_i18n.py` and to the `language` options in `getConfigForm`.
-3. Run `python3 scripts/build.py`. It runs `scripts/check_i18n.py`, which fails on missing or extra keys and on
-   changed placeholders.
-4. Open a pull request. Please follow the wording Home Assistant uses in your language.
-
-## Nederlands
-
-Een dashboardkaart voor Home Assistant die zon en schaduw rond elk gebouw in Nederland laat zien: een draaibare
-3D-schaduwweergave, een schaduw-/zonurenkaart op de luchtfoto, een daggrafiek, een zonnekalender en "Nu & straks"
-met een tijdbalk per plek. Alles wordt in je browser berekend uit open data van PDOK (Kadaster), AHN en 3DBAG; er is
-geen server, API-sleutel of account nodig. Installeren gaat via de Home Assistant Marketplace (zie
-[Installation](#installation)). De kaart en de editor volgen de taal van je Home Assistant-profiel (Engels,
-Nederlands, Frans of Duits); met `language: nl` kies je zelf een taal. Verbeteringen aan de Nederlandse teksten zijn
-welkom als pull request, zie [Contributing a translation](#contributing-a-translation).
-
-**Wat kun je ermee?** Zien wanneer je terras, tuin en gevels zon krijgen (elke dag van het jaar), de getallen
-gebruiken voor automatiseringen van zonnescherm en rolluiken, en zien of een plek nu zon heeft en tot wanneer.
-
 ## Automations: sun screens and shutters
 
 The card creates no entities: it shows you **when** and **from which direction** the sun reaches your facades,
@@ -350,7 +320,7 @@ Notes:
   summer, send a notification when the terrace gets sun, or preheat less in the morning when the sun will shine on
   the living-room windows. The Now & later view shows the same times for today and tomorrow.
 
-## Privacy
+## Privacy and data use
 
 Your browser fetches the map data directly from PDOK (run by the Dutch Kadaster) and 3DBAG (TU Delft / 3DGI). These
 requests contain:
@@ -367,7 +337,8 @@ Nothing else is sent: no entity states, no account data and no telemetry. Nothin
 The computed model and the aerial photo are stored only in your own browser (IndexedDB, `cache_days`). Screenshots
 of the card show your house and garden, so be careful when you share them.
 
-## Data usage
+
+### Data usage
 
 The first view of a location downloads about 1.1 MB in 10 requests. After that, the computed model (about 170 kB)
 and the aerial photo are reused from the browser for 30 days, so a reload or a new tab costs nothing. A page left open
@@ -389,7 +360,7 @@ card editor it waits until you stop typing. See [docs/data-usage.md](docs/data-u
 - RD New coordinates are rotated to true north (meridian convergence). This keeps shadows aligned with the aerial
   photo.
 
-## Data sources and credits
+## Data sources and attribution
 
 | What | Source | Licence |
 |---|---|---|
@@ -409,7 +380,38 @@ Nederland, Rijkswaterstaat / AHN, TU Delft, 3DGI or the Home Assistant project. 
 `Access-Control-Allow-Origin: *`, so the browser can call them directly. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details. The card bundles no third-party libraries.
 
-## Demo and development
+## Languages
+
+The card, its visual editor and its error messages are available in English, Dutch (Nederlands), French (Français)
+and German (Deutsch). The card follows the language of your Home Assistant profile; set `language` to choose one
+yourself. Other languages fall back to English. Dates and month names come from your browser in the same language.
+
+### Contributing a translation
+
+All texts are in the `SSC_I18N` object at the top of `src/sun-shadow-card.js`. To add or improve a language:
+
+1. Copy the `en` block, give it the two-letter language code and translate the texts. Keep the keys and the `{0}`,
+   `{1}` … placeholders unchanged.
+2. Add the language to `LANGUAGES` in `scripts/check_i18n.py` and to the `language` options in `getConfigForm`.
+3. Run `python3 scripts/build.py`. It runs `scripts/check_i18n.py`, which fails on missing or extra keys and on
+   changed placeholders.
+4. Open a pull request. Please follow the wording Home Assistant uses in your language.
+
+
+### Nederlands
+
+Een dashboardkaart voor Home Assistant die zon en schaduw rond elk gebouw in Nederland laat zien: een draaibare
+3D-schaduwweergave, een schaduw-/zonurenkaart op de luchtfoto, een daggrafiek, een zonnekalender en "Nu & straks"
+met een tijdbalk per plek. Alles wordt in je browser berekend uit open data van PDOK (Kadaster), AHN en 3DBAG; er is
+geen server, API-sleutel of account nodig. Installeren gaat via de Home Assistant Marketplace (zie
+[Installation](#installation)). De kaart en de editor volgen de taal van je Home Assistant-profiel (Engels,
+Nederlands, Frans of Duits); met `language: nl` kies je zelf een taal. Verbeteringen aan de Nederlandse teksten zijn
+welkom als pull request, zie [Contributing a translation](#contributing-a-translation).
+
+**Wat kun je ermee?** Zien wanneer je terras, tuin en gevels zon krijgen (elke dag van het jaar), de getallen
+gebruiken voor automatiseringen van zonnescherm en rolluiken, en zien of een plek nu zon heeft en tot wanneer.
+
+## Development
 
 The [live demo](https://the-cyberspace.github.io/sun-shadow-card/) runs the card outside Home Assistant, with a
 small fake `hass` object at a public location (the town hall on the Markt in Gouda). It is built from `demo/` and
