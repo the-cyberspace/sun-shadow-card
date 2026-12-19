@@ -98,16 +98,25 @@
     document.getElementById("yaml").textContent = kit.toYaml(cfg);
   };
 
+  // The card elements go on the page right away, each with about the height it will have once the map data is loaded,
+  // so the page does not jump while the card script loads and computes (measured at 412 and 1350 px wide).
+  const MIN_HEIGHT = { "3d": 500, map: 740, day: 550, year: 490, now: 780 };
+  const grid = document.getElementById("cards");
+  configs.forEach((cfg) => {
+    const el = document.createElement("sun-shadow-card");
+    el.style.minHeight = `${MIN_HEIGHT[cfg.view] || 0}px`;
+    grid.appendChild(el);
+    cards.push(el);
+  });
+
   const start = () => {
     applyTheme();
     document.getElementById("lang").value = lang;
-    const grid = document.getElementById("cards"), pick = document.getElementById("pick");
+    const pick = document.getElementById("pick");
     configs.forEach((cfg, i) => {
-      const el = document.createElement("sun-shadow-card");
+      const el = cards[i];
       el.setConfig(cfg);
       el.hass = hass;
-      grid.appendChild(el);
-      cards.push(el);
       pick.add(new Option(`${i + 1}. view: ${cfg.view}`, String(i)));
     });
     pick.addEventListener("change", () => showEditor(Number(pick.value)));
