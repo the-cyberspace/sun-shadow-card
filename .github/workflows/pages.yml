@@ -34,7 +34,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Material Design Icons (only the icons the demo uses are published)
         run: |
           npm pack @mdi/js@7.4.47 --silent --pack-destination "$RUNNER_TEMP"
