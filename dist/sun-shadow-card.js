@@ -507,7 +507,7 @@ const RZ_CSS = `
   .ns-uren span { position: absolute; transform: translateX(-50%); }
   .ns-uren span:first-child { transform: none; } .ns-uren span:last-child { transform: translateX(-100%); }
   .ns-gekozen { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: var(--ha-space-2, 8px); font-size: var(--ha-font-size-s, 12px); color: var(--secondary-text-color); }
-  .ns-gekozen b { color: var(--red-color, #e46f5f); font-weight: 500; }
+  .ns-gekozen b { color: color-mix(in srgb, var(--red-color, #e46f5f) 60%, var(--primary-text-color)); font-weight: 500; }   /* tekst ≥ 4.5:1 */
   .ns-gtitel { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin: var(--ha-space-4, 16px) 0 var(--ha-space-2, 8px); font-size: var(--ha-font-size-m, 14px); color: var(--primary-text-color); }
   .ns-grafiek { position: relative; height: 150px; border-radius: 4px; background: color-mix(in srgb, var(--primary-text-color) 3%, transparent); cursor: pointer; }
   .ns-guren { margin-top: 4px; }
@@ -642,8 +642,9 @@ function rzBereid(d) {
   if (d.perceel.length) {
     const px = d.perceel.filter((_, i) => i % 2 === 0), py = d.perceel.filter((_, i) => i % 2 === 1);
     const eig = d.panden.filter((b) => b[1] > 0).map((b) => b.slice(2));
-    for (let x = Math.floor(Math.min(...px) * 2) / 2 + 0.25; x < Math.max(...px); x += 0.5)
-      for (let y = Math.floor(Math.min(...py) * 2) / 2 + 0.25; y < Math.max(...py); y += 0.5)
+    const x0 = Math.min(...px), x1 = Math.max(...px), y0 = Math.min(...py), y1 = Math.max(...py);   // eenmalig, niet per cel
+    for (let x = Math.floor(x0 * 2) / 2 + 0.25; x < x1; x += 0.5)
+      for (let y = Math.floor(y0 * 2) / 2 + 0.25; y < y1; y += 0.5)
         if (rzBinnen(x, y, d.perceel) && !eig.some((p) => rzBinnen(x, y, p))) d.tuin.push([x, y]);
     if (d.tuin.length) d.tuinMidden = [d.tuin.reduce((a, q) => a + q[0], 0) / d.tuin.length, d.tuin.reduce((a, q) => a + q[1], 0) / d.tuin.length];
   }
@@ -695,10 +696,19 @@ const rzZonOp = (d, doel, az, el, w = RZ_WINTER) => {
   return w && hzG && el > rzHzBij(hzG, az) ? 0.5 : 0;
 };
 // tuintabel: % tuin in de zon per 5° azimut × 1° zonhoogte (eenmalig)
+// Grote percelen (bijv. een plein): niet elke cel van 0,5 m maar een regelmatig raster van hooguit ~RZ_TUIN_MAX cellen.
+// Het percentage blijft vrijwel gelijk (tabel is in hele procenten), maar het rekenen blokkeert de pagina niet seconden lang.
+const RZ_TUIN_MAX = 600;
+function rzTuinCellen(d) {
+  if (d.tuin.length <= RZ_TUIN_MAX) return d.tuin;
+  const s = Math.ceil(Math.sqrt(d.tuin.length / RZ_TUIN_MAX));
+  const r = d.tuin.filter(([x, y]) => Math.floor(x * 2) % s === 0 && Math.floor(y * 2) % s === 0);
+  return r.length ? r : d.tuin.filter((_, i) => i % (s * s) === 0);
+}
 function rzTuinTab(d, bomen = true) {
   const sl = bomen ? "tuinTab" : "tuinTabG";
   if (d[sl]) return d[sl];
-  const hzs = d.tuin.map(([x, y]) => rzHorizon(d, x, y, 0.3, 5, bomen)), T = new Uint8Array(72 * 91);
+  const hzs = rzTuinCellen(d).map(([x, y]) => rzHorizon(d, x, y, 0.3, 5, bomen)), T = new Uint8Array(72 * 91);
   for (let k = 0; k < 72; k++) for (let e = 0; e <= 90; e++) { let z = 0; for (const h of hzs) if (h[k] < e) z++; T[k * 91 + e] = Math.round(100 * z / Math.max(1, hzs.length)); }
   return (d[sl] = T);
 }

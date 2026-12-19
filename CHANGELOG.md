@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Faster on large parcels: the "% of the garden in the sun" table now uses a regular grid of at most about 600
+  points instead of every 0.5 m cell. For a normal garden nothing changes; on a large square (like the public demo
+  location) the page no longer freezes for seconds while the card computes.
+- The chosen spot in "Now & later" is shown in a darker red, so the text has enough contrast (at least 4.5:1).
+- Live demo: the cards keep their place while the card loads, so the page no longer jumps (layout shift).
+
 ## 0.3.1 — 2026-12-18
 
 - Documentation only (the card itself only gets the new version number): the README follows the same layout as the

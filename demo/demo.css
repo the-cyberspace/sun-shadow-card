@@ -17,7 +17,11 @@ html[data-theme="dark"] a { color: #4fc3f7; }
 .dk-note strong { color: var(--primary-text-color); }
 .dk-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .dk-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; }
-.dk-cards > * { min-width: 0; }
+.dk-cards > * { display: block; min-width: 0; }
+/* room for the cards before the demo scripts have run (the page can paint before they load), so the editor below
+   does not jump down (measured at 412 and 1350 px wide) */
+.dk-cards:empty { min-height: 2150px; }
+@media (max-width: 900px) { .dk-cards:empty { min-height: 3200px; } }
 .dk-editor { position: sticky; top: 16px; padding: 16px; background: var(--card-background-color); border: 1px solid var(--divider-color);
   border-radius: 12px; max-height: calc(100vh - 32px); overflow: auto; }
 .dk-editor h2 { margin: 0 0 12px; font-size: 18px; font-weight: 500; }
