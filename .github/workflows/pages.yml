@@ -41,7 +41,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP"/mdi-js-7.4.47.tgz -C "$RUNNER_TEMP"
       - name: Build the demo site
         run: python3 scripts/build_demo.py --mdi "$RUNNER_TEMP/package/mdi.js" --out _site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
