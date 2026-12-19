@@ -337,7 +337,6 @@ Nothing else is sent: no entity states, no account data and no telemetry. Nothin
 The computed model and the aerial photo are stored only in your own browser (IndexedDB, `cache_days`). Screenshots
 of the card show your house and garden, so be careful when you share them.
 
-
 ### Data usage
 
 The first view of a location downloads about 1.1 MB in 10 requests. After that, the computed model (about 170 kB)
@@ -396,7 +395,6 @@ All texts are in the `SSC_I18N` object at the top of `src/sun-shadow-card.js`. T
 3. Run `python3 scripts/build.py`. It runs `scripts/check_i18n.py`, which fails on missing or extra keys and on
    changed placeholders.
 4. Open a pull request. Please follow the wording Home Assistant uses in your language.
-
 
 ### Nederlands
 
