@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 — 2026-12-22
 
+- Compatible with Home Assistant 2027.1: the card editor, the card picker and configuration errors read the UI
+  language from `<html lang>` (set by Home Assistant) instead of looking up the `hass` object in the page, which
+  Home Assistant 2027.1 asks custom cards not to do. Nothing changes in how the card looks or works.
 - Faster on large parcels: the "% of the garden in the sun" table now uses a regular grid of at most about 600
   points instead of every 0.5 m cell. For a normal garden nothing changes; on a large square (like the public demo
   location) the page no longer freezes for seconds while the card computes.
