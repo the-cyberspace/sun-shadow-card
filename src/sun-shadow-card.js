@@ -184,7 +184,8 @@ let SSC_LANG = "en";
 const sscT = (lang, k, a = []) => { let s = (SSC_I18N[lang] || SSC_I18N.en)[k] ?? SSC_I18N.en[k] ?? k; a.forEach((v, i) => { s = s.replace("{" + i + "}", v); }); return s; };
 const tr = (k, ...a) => sscT(SSC_LANG, k, a);
 // language of the Home Assistant UI, for the card editor and configuration errors (they run before the card gets `hass`)
-const sscUiLang = () => { const h = document.querySelector("home-assistant")?.hass; const l = String((h && ((h.locale && h.locale.language) || h.language)) || navigator.language || "en").slice(0, 2).toLowerCase(); return SSC_I18N[l] ? l : "en"; };
+// HA 2027.1: no hass lookup through the DOM; HA sets <html lang> to the user language
+const sscUiLang = () => { const l = String(document.documentElement.lang || navigator.language || "en").slice(0, 2).toLowerCase(); return SSC_I18N[l] ? l : "en"; };
 const sscNum = (x, dec = 1) => Number(x).toLocaleString(SSC_LANG, { minimumFractionDigits: dec, maximumFractionDigits: dec });
 const sscDate = (ms, o) => new Date(ms).toLocaleDateString(SSC_LANG, o);
 const ZS_CRS = "http://www.opengis.net/def/crs/EPSG/0/28992";
