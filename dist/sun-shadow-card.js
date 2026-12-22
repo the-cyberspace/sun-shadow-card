@@ -282,7 +282,7 @@ function zsBlokken(panden, r2d) {
   }
   return out;
 }
-function zsKnip(p, R) {   // Sutherland-Hodgman op het vierkant [-R, R]
+function zsKnip(p, R) {   // Sutherland-Hodgman on the square [-R, R]
   for (const [as, t] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
     if (!p.length) return p; const o = [], bin = (q) => q[as] * t <= R;
     for (let k = 0; k < p.length; k++) { const a = p[(k + p.length - 1) % p.length], b = p[k], f = (R * t - a[as]) / (b[as] - a[as]), s = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -328,7 +328,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
   ]);
 
   voortgang(tr("compute"));
-  // DTM-gaten (onder gebouwen) vullen; nDSM = DSM - DTM op 1 m in het lokale (ware-noorden) raster
+  // fill DTM gaps (under buildings); nDSM = DSM - DTM at 1 m in the local (true-north) grid
   const W = dtm.W, Hh = dtm.H, ok = (v) => v > -1000 && v < 1e30;
   let M = Float32Array.from(dtm.v, (v) => (ok(v) ? v : NaN));
   for (let it = 0; it < 80; it++) {
@@ -347,7 +347,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
   }
   const hoogte = (x, y) => { const i = Math.floor(x + RG), j = Math.floor(RG - y); return i >= 0 && i < n && j >= 0 && j < n ? HR[j * n + i] / 10 : 0; };
 
-  // panden, eigen pand, perceel
+  // buildings, own building, parcel
   const panden = [];
   for (const f of pand) for (const poly of zsPolygonen(f.geometry)) { const p = lok(poly[0]); const c = [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]; panden.push({ p, c, gaten: poly.slice(1).map(lok), id: f.properties.identificatie }); }
   let eigen = panden.find((b) => zsBinnenG(0, 0, b.p, b.gaten)) || panden.slice().sort((a, b) => Math.hypot(...a.c) - Math.hypot(...b.c))[0];
@@ -363,7 +363,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
     h.sort((a, b2) => a - b2); b.h = h.length ? h[Math.floor(h.length * 0.9)] : 3;
     b.soort = b === eigen ? 1 : perceel && zsBinnenP(b.c[0], b.c[1], perceel) ? 2 : 0;
   }
-  // bomen: lokale maxima > 2,5 m buiten panden
+  // trees: local maxima > 2.5 m outside buildings
   const boom = (i, j) => HR[j * n + i] >= 25 && !inPand[j * n + i];
   const toppen = [];
   for (let j = 2; j < n - 2; j++) for (let i = 2; i < n - 2; i++) { if (!boom(i, j)) continue; const h = HR[j * n + i]; let top = true;
@@ -378,9 +378,9 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
   }
   const masker = new Uint8Array(Math.ceil(n * n / 8));
   if (lagen.trees) for (let k = 0; k < n * n; k++) if (boom(k % n, Math.floor(k / n))) masker[k >> 3] |= 1 << (k & 7);
-  if (!lagen.trees) for (let k = 0; k < n * n; k++) if (!inPand[k]) HR[k] = 0;   // zonder bomenlaag: alleen gebouwen
+  if (!lagen.trees) for (let k = 0; k < n * n; k++) if (!inPand[k]) HR[k] = 0;   // without the tree layer: buildings only
 
-  // gevels van het eigen pand: vrije randen, voorkant = kant naar de dichtstbijzijnde rijbaan
+  // facades of the own building: free edges, front = side towards the nearest carriageway
   const randen = []; const p = eigen.p;
   for (let k = 0; k < p.length; k++) { const a = p[k], c = p[(k + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 0.5) continue;
     const nx = (c[1] - a[1]) / L, ny = -(c[0] - a[0]) / L, mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
@@ -522,12 +522,12 @@ const RZ_CSS = `
   }
 `;
 
-// ---------- gedeelde toestand ----------
+// ---------- shared state ----------
 const Z = window.sunShadowCard || (window.sunShadowCard = { datum: null, tijd: null, rot: null, tilt: 40, laag: "schaduw", zoom: "tuin",
   luchtfoto: true, punt: null, speelt: false, doel: "terras", kaarten: new Set() });
 const rzMelden = (behalve) => { for (const k of Z.kaarten) if (k !== behalve) k._teken(); };
 
-// ---------- zonnestand (NOAA-benadering, ±0,3°) ----------
+// ---------- sun position (NOAA approximation, ±0.3°) ----------
 function rzZon(ms, lat, lon) {
   const n = ms / 86400000 + 2440587.5 - 2451545;
   const L = (280.46 + 0.9856474 * n) % 360, g = ((357.528 + 0.9856003 * n) % 360) * RZ_R;
@@ -537,10 +537,10 @@ function rzZon(ms, lat, lon) {
   const H = ((gmst * 15 + lon) % 360) * RZ_R - ra, la = lat * RZ_R;
   let el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)) / RZ_R;
   const az = ((Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(la) - Math.tan(dec) * Math.cos(la)) / RZ_R) + 180 + 360) % 360;
-  if (el > -1) el += 1.02 / Math.tan((el + 10.3 / (el + 5.11)) * RZ_R) / 60;   // refractie (Sæmundsson)
+  if (el > -1) el += 1.02 / Math.tan((el + 10.3 / (el + 5.11)) * RZ_R) / 60;   // refraction (Sæmundsson)
   return { az, el };
 }
-// directe straling bij heldere hemel (Meinel), W/m² loodrecht op de zon
+// direct clear-sky irradiance (Meinel), W/m² perpendicular to the sun
 const rzDNI = (el) => { if (el <= 0) return 0; const am = 1 / (Math.sin(el * RZ_R) + 0.50572 * Math.pow(el + 6.07995, -1.6364)); return 1353 * Math.pow(0.7, Math.pow(am, 0.678)); };
 const rzHv = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
 const rzTijd = (m) => String(Math.floor(m / 60) % 24).padStart(2, "0") + ":" + String(Math.round(m % 60) % 60).padStart(2, "0");
@@ -551,7 +551,7 @@ const rzDatumTekst = (ms) => sscDate(ms, { weekday: "long", day: "numeric", mont
 const rzIso = (ms) => { const d = new Date(ms); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const rzEsc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// ---------- data laden (één keer per pagina) ----------
+// ---------- load data (once per page) ----------
 // One build per location per page (memory) and per browser (IndexedDB, default 30 days), so the open data
 // services are not asked again on every page view. Only the compact model is stored (about 170 kB at radius 60 m).
 const RZ_CACHE = new Map(), SSC_LF = new Map();
@@ -612,7 +612,7 @@ function rzLaad(hass, c, voortgang, vers = false) {
   return RZ_CACHE.get(k);
 }
 
-function rzBinnen(x, y, p) {   // p = platte lijst [x,y,x,y,..]
+function rzBinnen(x, y, p) {   // p = flat list [x,y,x,y,..]
   let c = false;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) {
     const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
@@ -627,7 +627,7 @@ function rzBereid(d) {
   let hmax = 0; for (const v of H) if (v > hmax) hmax = v;
   d.n = n; d.H = H; d.hmax = hmax / 10;
   d.hoogte = (x, y) => { const i = Math.floor(x + d.rg), j = Math.floor(d.rg - y); return i >= 0 && i < n && j >= 0 && j < n ? H[j * n + i] / 10 : 0; };
-  // 3D-gebouwen: vlakken met normaal en midden
+  // 3D buildings: faces with normal and centre
   d.geb = d.g3d.map(([soort, v, fs]) => {
     const P = []; for (let i = 0; i < v.length; i += 3) P.push([v[i] / 10, v[i + 1] / 10, v[i + 2] / 10]);
     const faces = fs.map((f) => {
@@ -638,12 +638,12 @@ function rzBereid(d) {
     const cx = P.reduce((a, p) => a + p[0], 0) / P.length, cy = P.reduce((a, p) => a + p[1], 0) / P.length;
     return { soort, faces, cx, cy };
   });
-  // tuincellen (0,5 m): perceel min eigen pand en bijgebouwen
+  // garden cells (0.5 m): parcel minus own building and outbuildings
   d.tuin = [];
   if (d.perceel.length) {
     const px = d.perceel.filter((_, i) => i % 2 === 0), py = d.perceel.filter((_, i) => i % 2 === 1);
     const eig = d.panden.filter((b) => b[1] > 0).map((b) => b.slice(2));
-    const x0 = Math.min(...px), x1 = Math.max(...px), y0 = Math.min(...py), y1 = Math.max(...py);   // eenmalig, niet per cel
+    const x0 = Math.min(...px), x1 = Math.max(...px), y0 = Math.min(...py), y1 = Math.max(...py);   // once, not per cell
     for (let x = Math.floor(x0 * 2) / 2 + 0.25; x < x1; x += 0.5)
       for (let y = Math.floor(y0 * 2) / 2 + 0.25; y < y1; y += 0.5)
         if (rzBinnen(x, y, d.perceel) && !eig.some((p) => rzBinnen(x, y, p))) d.tuin.push([x, y]);
@@ -653,22 +653,22 @@ function rzBereid(d) {
   const bm = atob(d.boommasker || ""), B = new Uint8Array(bm.length);
   for (let i = 0; i < bm.length; i++) B[i] = bm.charCodeAt(i);
   d.isBoom = (x, y) => { const i = Math.floor(x + d.rg), j = Math.floor(d.rg - y); if (i < 0 || i >= n || j < 0 || j >= n) return false; const k = j * n + i; return !!(B[k >> 3] & (1 << (k & 7))); };
-  if (!d.horizon) {   // generiek: profielen hier berekenen (terras op ooghoogte, gevels 1 m ervoor op 1,5 m)
+  if (!d.horizon) {   // generic: compute the profiles here (terrace at eye height, facades 1 m in front at 1.5 m)
     const uit = (g) => [g.m[0] + Math.sin(g.az * RZ_R), g.m[1] + Math.cos(g.az * RZ_R)];
     d.horizon = { terras: rzHorizon(d, d.terras[0], d.terras[1], 1.2), voor: rzHorizon(d, ...uit(d.voor), 1.5), achter: rzHorizon(d, ...uit(d.achter), 1.5) };
     d.horizon_gebouwen = { terras: rzHorizon(d, d.terras[0], d.terras[1], 1.2, 2, false), voor: rzHorizon(d, ...uit(d.voor), 1.5, 2, false), achter: rzHorizon(d, ...uit(d.achter), 1.5, 2, false) };
   }
   if (d.luchtfoto === false) Z.luchtfoto = false;
   if (d.lat != null) Z.loc = { latitude: d.lat, longitude: d.lon };
-  d.hz = {};   // horizonprofielen per 2°
+  d.hz = {};   // horizon profiles per 2°
   for (const k of ["terras", "voor", "achter"]) d.hz[k] = Float32Array.from(d.horizon[k]);
-  d.hzG = {};   // zonder bomen (winter: kale bomen laten ~50% door)
+  d.hzG = {};   // without trees (winter: bare trees let ~50% through)
   for (const k of ["terras", "voor", "achter"]) d.hzG[k] = Float32Array.from((d.horizon_gebouwen || d.horizon)[k]);
   d.tuinTab = null;
   return d;
 }
 
-// horizon vanaf (x,y) op hoogte h0 (per 2°), raycast door het raster
+// horizon from (x,y) at height h0 (per 2°), raycast through the grid
 function rzHorizon(d, x0, y0, h0, stap = 2, bomen = true) {
   const out = new Float32Array(360 / stap);
   for (let k = 0; k < out.length; k++) {
@@ -684,10 +684,10 @@ function rzHorizon(d, x0, y0, h0, stap = 2, bomen = true) {
   return out;
 }
 const rzHzBij = (hz, az) => { const st = 360 / hz.length, f = az / st, i = Math.floor(f) % hz.length, j = (i + 1) % hz.length, t = f - Math.floor(f); return hz[i] * (1 - t) + hz[j] * t; };
-// winter = oktober t/m april: kale bomen laten ~50% licht door
+// winter = October to April: bare trees let ~50% of the light through
 const rzWinter = (ms) => { const m = new Date(ms).getMonth(); return m >= 9 || m <= 3; };
 let RZ_WINTER = rzWinter(Date.now());
-// zon op een plek: 1 = vrij, 0,5 = alleen door kale bomen (winter), 0 = schaduw; gevels alleen als de zon vóór de gevel staat
+// sun on a spot: 1 = clear, 0.5 = only through bare trees (winter), 0 = shade; facades only when the sun is in front of the facade
 const rzZonOp = (d, doel, az, el, w = RZ_WINTER) => {
   if (el <= 0.3) return 0;
   if (doel === "voor" || doel === "achter") { if (rzHv(az, d[doel].az) >= 88) return 0; }
@@ -696,9 +696,9 @@ const rzZonOp = (d, doel, az, el, w = RZ_WINTER) => {
   if (el > rzHzBij(hz, az)) return 1;
   return w && hzG && el > rzHzBij(hzG, az) ? 0.5 : 0;
 };
-// tuintabel: % tuin in de zon per 5° azimut × 1° zonhoogte (eenmalig)
-// Grote percelen (bijv. een plein): niet elke cel van 0,5 m maar een regelmatig raster van hooguit ~RZ_TUIN_MAX cellen.
-// Het percentage blijft vrijwel gelijk (tabel is in hele procenten), maar het rekenen blokkeert de pagina niet seconden lang.
+// garden table: % of the garden in the sun per 5° azimuth × 1° sun elevation (once)
+// Large parcels (e.g. a square): not every 0.5 m cell but a regular grid of at most ~RZ_TUIN_MAX cells.
+// The percentage stays almost the same (the table is in whole percent), but the computation no longer blocks the page for seconds.
 const RZ_TUIN_MAX = 600;
 function rzTuinCellen(d) {
   if (d.tuin.length <= RZ_TUIN_MAX) return d.tuin;
@@ -713,15 +713,15 @@ function rzTuinTab(d, bomen = true) {
   for (let k = 0; k < 72; k++) for (let e = 0; e <= 90; e++) { let z = 0; for (const h of hzs) if (h[k] < e) z++; T[k * 91 + e] = Math.round(100 * z / Math.max(1, hzs.length)); }
   return (d[sl] = T);
 }
-// % tuin in de zon; winter = gemiddelde met en zonder bomen (50% doorlaat)
+// % of the garden in the sun; winter = average with and without trees (50% transmission)
 const rzTuinPct = (d, az, el, w = RZ_WINTER) => {
   if (el <= 0.3) return 0; const k = Math.round(az / 5) % 72, i = k * 91 + Math.min(90, Math.max(0, Math.floor(el)));
   const a = rzTuinTab(d)[i]; return w ? (a + rzTuinTab(d, false)[i]) / 2 : a;
 };
 
-// schaduw op (x,y) met eigen hoogte h0: raycast richting de zon. 1 = schaduw, 0,5 = alleen kale bomen (winter), 0 = zon
+// shade at (x,y) with own height h0: raycast towards the sun. 1 = shade, 0.5 = only bare trees (winter), 0 = sun
 function rzSchaduw(d, x, y, h0, sx, sy, t, maxd, w = RZ_WINTER) {
-  const tol = h0 > 1.5 ? 0.7 : 0.25;   // daken: ruimere marge tegen zelfschaduw door het 1 m-raster
+  const tol = h0 > 1.5 ? 0.7 : 0.25;   // roofs: wider margin against self-shadowing from the 1 m grid
   let half = 0;
   for (let s = 0.5; s < maxd; s += s < 12 ? 0.5 : 1) {
     const X = x + sx * s, Y = y + sy * s;
@@ -730,7 +730,7 @@ function rzSchaduw(d, x, y, h0, sx, sy, t, maxd, w = RZ_WINTER) {
   return half;
 }
 
-// gekozen moment → {ms (middernacht), tm (minuten), az, el, nu}
+// chosen moment → {ms (midnight), tm (minutes), az, el, nu}
 function rzMoment(hass) {
   const L = Z.loc || hass.config, lat = L.latitude, lon = L.longitude, nuMs = Date.now(), vandaag = rzMiddernacht(nuMs);
   const ms = Z.datum ?? vandaag, nuM = Math.round((nuMs - vandaag) / 60000);
@@ -739,13 +739,13 @@ function rzMoment(hass) {
   RZ_WINTER = rzWinter(ms + 12 * 3600000);
   return { ms, tm, az: p.az, el: p.el, nu: Z.tijd == null && Z.datum == null, vandaag, lat, lon };
 }
-// dagreeks per 5 min (gecachet per dag)
+// day series per 5 min (cached per day)
 const RZ_DAGCACHE = new Map();
 function rzDag(ms, lat, lon) {
   const k = ms + ":" + lat.toFixed(3);
   if (RZ_DAGCACHE.has(k)) return RZ_DAGCACHE.get(k);
   const pts = []; for (let m = 0; m <= 1440; m += 5) { const p = rzZon(ms + m * 60000, lat, lon); pts.push({ m, az: p.az, el: p.el }); }
-  const zichtbaar = (m) => rzZon(ms + m * 60000, lat, lon).el > -0.833 + 0.6;   // bovenrand zon incl. refractie
+  const zichtbaar = (m) => rzZon(ms + m * 60000, lat, lon).el > -0.833 + 0.6;   // upper limb of the sun incl. refraction
   const kruis = (a, b, opk) => { for (let m = a; m <= b; m++) if (zichtbaar(m) === opk) return m; return null; };
   const o1 = pts.find((p) => p.el > 0), o2 = [...pts].reverse().find((p) => p.el > 0);
   const op = o1 ? kruis(Math.max(0, o1.m - 15), o1.m + 5, true) : null, onder = o2 ? kruis(o2.m - 5, Math.min(1440, o2.m + 15), false) : null;
@@ -753,7 +753,7 @@ function rzDag(ms, lat, lon) {
   if (RZ_DAGCACHE.size > 60) RZ_DAGCACHE.clear();
   RZ_DAGCACHE.set(k, r); return r;
 }
-// periodes waarin de zon op een doel staat (per 5 min)
+// periods when the sun is on a target (per 5 min)
 function rzPeriodes(d, dag, doel) {
   const per = []; let start = null, tot = 0;
   for (const p of dag.pts) {
@@ -840,7 +840,7 @@ class SunShadowCard extends HTMLElement {
         .finally(() => { this._laadt = false; if (lk !== this._lk && this._hass && this.isConnected) this.hass = this._hass; });
     }
     if (!this._opgebouwd) this._teken();
-    // alleen bij 'nu' en hooguit eens per minuut opnieuw tekenen als de zon verschuift
+    // only for 'now', redraw at most once a minute as the sun moves
     else if (oud && oud.states["sun.sun"] !== h.states["sun.sun"] && Z.tijd == null && Z.datum == null && Date.now() - (this._laatst || 0) > 55000) this._teken();
   }
   connectedCallback() {
@@ -865,7 +865,7 @@ class SunShadowCard extends HTMLElement {
       .catch((e) => { this._fout = String(e.message || e); this._teken(); }).finally(() => { this._laadt = false; });
   }
 
-  // SVG-breedte = echte breedte in px, zodat tekst op telefoon en desktop even groot blijft
+  // SVG width = real width in px, so text stays the same size on phone and desktop
   _breedte() { const w = (this.shadowRoot.querySelector("ha-card") || this).clientWidth - 32; return Math.max(320, Math.min(1100, w > 0 ? w : 600)); }
   _titel() { return this._c.titel || tr({ "3d": "t_3d", kaart: "t_map", dag: "t_day", jaar: "t_year", nustraks: "t_now" }[this._c.weergave]); }
 
@@ -888,7 +888,7 @@ class SunShadowCard extends HTMLElement {
     if (w === "3d") this._teken3d(); else if (w === "kaart") this._tekenKaart(); else if (w === "dag") this._tekenDag(); else if (w === "nustraks") this._tekenNuStraks(); else this._tekenJaar();
   }
 
-  // ---------- gedeelde bediening (datum, tijd, afspelen) ----------
+  // ---------- shared controls (date, time, play) ----------
   _bediening(inh) {
     const m = rzMoment(this._hass), dag = rzDag(m.ms, m.lat, m.lon);
     const sMin = dag.op ?? 360, sMax = dag.onder ?? 1080;
@@ -920,7 +920,7 @@ class SunShadowCard extends HTMLElement {
         if (t.type === "range") { Z.tijd = +t.value; if (Z.datum == null) Z.datum = rzMiddernacht(Date.now()); Z.speelt = false; rzMelden(null); }
       });
     }
-    // alleen vervangen als er iets anders staat (schuif niet onderbreken tijdens slepen)
+    // only replace when something else is shown (do not interrupt the slider while dragging)
     const sleutel = [rzIso(m.ms), Z.datum, m.nu, Z.speelt, sMin, sMax].join("|");
     if (el._s !== sleutel) { el.innerHTML = html; el._s = sleutel; }
     else { const r = el.querySelector("input[type=range]"); if (r && this.shadowRoot.activeElement !== r) r.value = Math.min(sMax, Math.max(sMin, m.tm)); }
@@ -981,19 +981,19 @@ ${d.bag3d_fout ? `<div class="uitleg"><ha-icon icon="mdi:information-outline"></
     const fel = el >= 12;
     const zonKl = fel ? "#d8b45a" : "#d98e4a";
     let grond = "", schaduw = "", boomSch = "", baanA = "", baanV = "", uren = "";
-    // grond: wegen, groen, perceel
+    // ground: roads, green, parcel
     const pad = (p, z = 0) => { let s = ""; for (let i = 0; i < p.length; i += 2) s += (i ? " L" : "M") + P(p[i], p[i + 1], z); return s + "Z"; };
     for (const p of d.groen) grond += `<path d="${p.map((r) => pad(r)).join(" ")}" fill-rule="evenodd" fill="rgba(90,140,80,0.16)"/>`;
     for (const p of d.wegen) grond += `<path d="${p.map((r) => pad(r)).join(" ")}" fill-rule="evenodd" fill="rgba(150,150,150,0.16)"/>`;
     if (d.perceel.length) grond += `<path d="${pad(d.perceel)}" fill="rgba(216,180,90,0.07)" stroke="#d8b45a" stroke-width="0.35" stroke-dasharray="1 0.8"/>`;
-    // schaduw: gebouwvlakken en boomkronen geprojecteerd op de grond
+    // shadow: building faces and tree crowns projected onto the ground
     if (op) {
       const k = Math.min(1 / Math.tan(Math.max(el, 1.5) * RZ_R), 40), dx = -sa * k, dy = -ca * k;
       for (const b of d.geb) for (const f of b.faces) schaduw += `<polygon points="${f.r.map(([x, y, z]) => P(x + dx * z, y + dy * z, 0)).join(" ")}"/>`;
       for (const [x, y, h, r] of d.bomen) {
         if (Math.hypot(x, y) > Rk + 8) continue;
         const zc = h - r * 0.8, cx = x + dx * zc, cy = y + dy * zc, L = r / Math.max(0.15, Math.sin(el * RZ_R));
-        // ellips: lange as langs de schaduwrichting
+        // ellipse: long axis along the shadow direction
         let s = ""; for (let i = 0; i < 16; i++) { const t = i / 16 * 2 * Math.PI, u = Math.cos(t) * L * 0.9, w = Math.sin(t) * r * 0.9; s += P(cx + (-sa) * u + ca * w, cy + (-ca) * u - sa * w, 0) + " "; }
         boomSch += `<polygon points="${s}"/>`;
         boomSch += `<polygon points="${P(x - ca * 0.15, y + sa * 0.15, 0)} ${P(x + ca * 0.15, y - sa * 0.15, 0)} ${P(cx + ca * 0.15, cy - sa * 0.15, 0)} ${P(cx - ca * 0.15, cy + sa * 0.15, 0)}"/>`;
@@ -1002,7 +1002,7 @@ ${d.bag3d_fout ? `<div class="uitleg"><ha-icon icon="mdi:information-outline"></
     const zv = rzZonOp(d, "voor", az, el), za = rzZonOp(d, "achter", az, el);
     const gk = (aan) => aan ? zonKl : "#5b8def";
     const licht = op ? (fel ? 1 : 0.55) : 0;
-    // objecten (gebouwen en bomen) van achter naar voor
+    // objects (buildings and trees) from back to front
     const obj = [];
     for (const b of d.geb) obj.push({ diep: RY(b.cx, b.cy), b });
     for (const t of d.bomen) if (Math.hypot(t[0], t[1]) <= Rk) obj.push({ diep: RY(t[0], t[1]), t });
@@ -1029,17 +1029,17 @@ ${d.bag3d_fout ? `<div class="uitleg"><ha-icon icon="mdi:information-outline"></
         const [x, y, h, r] = o.t, zc = h - r * 0.8, q = XY(x, y, zc), voet = XY(x, y, 0);
         const l = licht * 0.6, g = [62 + 60 * l, 100 + 60 * l, 58 + 30 * l];
         bouw += `<line x1="${voet[0].toFixed(2)}" y1="${voet[1].toFixed(2)}" x2="${q[0].toFixed(2)}" y2="${q[1].toFixed(2)}" stroke="#6b5640" stroke-width="0.5"/>`;
-        // kroon: ellips met lichte kant naar de zon
+        // crown: ellipse with the light side towards the sun
         const lx = op ? (XY(x + sa, y + ca, zc + 1)[0] - q[0]) * r * 0.35 : 0, ly = op ? (XY(x + sa, y + ca, zc + 1)[1] - q[1]) * r * 0.35 : 0;
         bouw += `<ellipse cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" rx="${r.toFixed(2)}" ry="${(r * (0.75 + 0.25 * ce)).toFixed(2)}" fill="${kl(g)}" fill-opacity="${RZ_WINTER ? 0.45 : 0.82}" stroke="rgba(0,0,0,0.25)" stroke-width="0.12"/>`;
         if (op) bouw += `<ellipse cx="${(q[0] + lx).toFixed(2)}" cy="${(q[1] + ly).toFixed(2)}" rx="${(r * 0.45).toFixed(2)}" ry="${(r * 0.35).toFixed(2)}" fill="rgba(255,240,180,${(0.18 * l + 0.04).toFixed(2)})"/>`;
       }
     }
-    // terras- en puntmarkering
+    // terrace and point marker
     const mark = (x, y, k) => { const q = XY(x, y, 0); return `<circle cx="${q[0].toFixed(2)}" cy="${q[1].toFixed(2)}" r="1.1" fill="${k}" stroke="var(--card-background-color,#1c1c1c)" stroke-width="0.35"/>`; };
     let marks = mark(d.terras[0], d.terras[1], rzZonOp(d, "terras", az, el) ? zonKl : "#5b8def");
     if (Z.punt) marks += mark(Z.punt.x, Z.punt.y, "#e46f5f");
-    // zonnebaan als koepel
+    // sun path as a dome
     const dome = (a, e) => { const r = D * Math.cos(e * RZ_R); return [Math.sin(a * RZ_R) * r, Math.cos(a * RZ_R) * r, D * Math.sin(e * RZ_R)]; };
     let top = Math.min(-28, -(Rk + 9) * se - 11 * ce - 2);
     const pts = dag.pts;
@@ -1069,7 +1069,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     this.shadowRoot.getElementById("kop").textContent = op ? `${wanneer} · ${tr("sun_at", Math.round(az), el.toFixed(0))}` : `${wanneer} · ${tr("sun_below")}`;
   }
 
-  // ---------- 2D-kaart ----------
+  // ---------- 2D map ----------
   _tekenKaart() {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d; if (!d || !inh) return;
     if (!inh.querySelector(".vlak")) {
@@ -1097,7 +1097,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     this._bediening(inh);
   }
   _luchtfoto(v, px) {
-    const d = this._d, E = v.E * 1.03, X = d.rd[0] + v.cx, Y = d.rd[1] + v.cy;   // klein beetje marge voor de rotatie
+    const d = this._d, E = v.E * 1.03, X = d.rd[0] + v.cx, Y = d.rd[1] + v.cy;   // a little margin for the rotation
     const sz = px <= 512 ? 512 : px <= 1024 ? 1024 : 2048;   // fixed sizes: resizing the window does not refetch
     const url = `https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=Actueel_orthoHR&STYLES=&CRS=EPSG:28992&BBOX=${(X - E).toFixed(2)},${(Y - E).toFixed(2)},${(X + E).toFixed(2)},${(Y + E).toFixed(2)}&WIDTH=${sz}&HEIGHT=${sz}&FORMAT=image/jpeg`;
     if (!SSC_LF.has(url)) {
@@ -1125,7 +1125,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     ctx.fillStyle = donker ? "#1d1b1a" : "#ecebe7"; ctx.fillRect(0, 0, px, px);
     // p = flat ring [x,y,..] or a BGT area [outer, ...holes] (even-odd fill keeps the holes open)
     const poly = (p, fill, stroke, lw) => { ctx.beginPath(); for (const r of Array.isArray(p[0]) ? p : [p]) { for (let i = 0; i < r.length; i += 2) { const X = SX(r[i]), Y = SY(r[i + 1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); } ctx.closePath(); } if (fill) { ctx.fillStyle = fill; ctx.fill("evenodd"); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * dpr; ctx.stroke(); } };
-    // achtergrond: luchtfoto (RD-noord → ware noorden: draaien met de meridiaanconvergentie) of eigen vlakken
+    // background: aerial photo (RD north → true north: rotate by the meridian convergence) or own areas
     let foto = false;
     if (Z.luchtfoto) {
       const { im, E: Ef } = this._luchtfoto(v, px);
@@ -1141,7 +1141,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
       for (const p of d.verhard) poly(p, donker ? "rgba(160,150,140,0.10)" : "rgba(150,140,130,0.12)");
       for (const p of d.wegen) poly(p, donker ? "rgba(170,170,170,0.20)" : "rgba(120,120,120,0.22)");
     }
-    // schaduw of zonuren: raster
+    // shade or sun hours: grid
     const res = tuin ? 0.5 : 1, N = Math.round(2 * E / res);
     const img = ctx.createImageData(N, N), D8 = img.data;
     const sa = Math.sin(az * RZ_R), ca = Math.cos(az * RZ_R);
@@ -1164,17 +1164,17 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     }
     const tmp = document.createElement("canvas"); tmp.width = N; tmp.height = N; tmp.getContext("2d").putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true; ctx.drawImage(tmp, 0, 0, px, px);
-    // gebouwen
+    // buildings
     for (const b of d.panden) {
       const p = b.slice(2), eigen = b[1] === 1;
       if (foto) poly(p, eigen ? "rgba(112,136,160,0.35)" : null, eigen ? "rgba(220,230,240,0.9)" : "rgba(255,255,255,0.35)", eigen ? 1.4 : 0.7);
       else { const h = Math.min(1, b[0] / 14); poly(p, eigen ? "#7088a0" : `rgb(${Math.round(110 - 30 * h)},${Math.round(104 - 28 * h)},${Math.round(100 - 24 * h)})`, eigen ? "rgba(220,230,240,0.8)" : "rgba(0,0,0,0.3)", eigen ? 1.2 : 0.5); }
     }
-    // perceel
+    // parcel
     if (d.perceel.length) { ctx.setLineDash([4 * dpr, 3 * dpr]); poly(d.perceel, null, "#d8b45a", 1.4); ctx.setLineDash([]); }
-    // bomen (alleen omtrek)
+    // trees (outline only)
     for (const [x, y, h, r] of d.bomen) { if (Math.abs(x - cx) > E + r || Math.abs(y - cy) > E + r) continue; ctx.beginPath(); ctx.arc(SX(x), SY(y), r * s, 0, 2 * Math.PI); ctx.strokeStyle = "rgba(140,200,120,0.7)"; ctx.lineWidth = 1 * dpr; ctx.stroke(); }
-    // gevels in kleur (zon = oker, schaduw = blauw)
+    // facades in colour (sun = ochre, shade = blue)
     const zonKl = el >= 12 ? "#d8b45a" : "#d98e4a";
     for (const [g, aan] of [["voor", rzZonOp(d, "voor", az, el)], ["achter", rzZonOp(d, "achter", az, el)]]) {
       for (const r of d[g].randen) { ctx.beginPath(); ctx.moveTo(SX(r[0]), SY(r[1])); ctx.lineTo(SX(r[2]), SY(r[3])); ctx.strokeStyle = aan ? zonKl : "#5b8def"; ctx.lineWidth = 3.2 * dpr; ctx.lineCap = "round"; ctx.stroke(); }
@@ -1182,12 +1182,12 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
       ctx.font = `${11 * dpr}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = aan ? zonKl : "#7aa6f0";
       if (tuin) ctx.fillText(g === "voor" ? tr("front") : tr("rear"), SX(lx), SY(ly));
     }
-    // zonsopkomst/-ondergang: lijnen vanaf het huis
+    // sunrise/sunset: lines from the house
     const hc = d.achter.m.map((c, i) => (c + d.voor.m[i]) / 2);
     const straal = (azi, kleur, dash, lw, tekst) => {
       const L = E * 1.6, x2 = hc[0] + Math.sin(azi * RZ_R) * L, y2 = hc[1] + Math.cos(azi * RZ_R) * L;
       ctx.beginPath(); ctx.moveTo(SX(hc[0]), SY(hc[1])); ctx.lineTo(SX(x2), SY(y2)); ctx.setLineDash(dash.map((q) => q * dpr)); ctx.strokeStyle = kleur; ctx.lineWidth = lw * dpr; ctx.stroke(); ctx.setLineDash([]);
-      if (tekst) { // label op de rand
+      if (tekst) { // label on the edge
         const t = Math.min(...[(cx + E * 0.93 - hc[0]) / Math.sin(azi * RZ_R), (cx - E * 0.93 - hc[0]) / Math.sin(azi * RZ_R), (cy + E * 0.93 - hc[1]) / Math.cos(azi * RZ_R), (cy - E * 0.93 - hc[1]) / Math.cos(azi * RZ_R)].filter((q) => q > 0));
         const lx = hc[0] + Math.sin(azi * RZ_R) * t, ly = hc[1] + Math.cos(azi * RZ_R) * t;
         ctx.font = `600 ${11 * dpr}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -1200,22 +1200,22 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const jr = new Date(m.ms).getFullYear();
     for (const [mo, da] of [[5, 21], [11, 21]]) { const dd = rzDag(new Date(jr, mo, da).getTime(), m.lat, m.lon); if (dd.opAz != null) { straal(dd.opAz, "rgba(217,142,74,0.55)", [2, 3], 1); straal(dd.onderAz, "rgba(217,142,74,0.55)", [2, 3], 1); } }
     if (dag.opAz != null) { straal(dag.opAz, "#d98e4a", [6, 4], 1.8, "↑ " + rzTijd(dag.op)); straal(dag.onderAz, "#d98e4a", [6, 4], 1.8, "↓ " + rzTijd(dag.onder)); }
-    // zonrichting: pijl vanaf de rand naar het huis + zon op de rand
+    // sun direction: arrow from the edge to the house + sun on the edge
     if (el > -2) {
       const t = E * 0.86, zx = cx + Math.sin(az * RZ_R) * t, zy = cy + Math.cos(az * RZ_R) * t, k = el > 0 ? zonKl : "#8fa9b8";
       ctx.beginPath(); ctx.arc(SX(zx), SY(zy), 9 * dpr, 0, 2 * Math.PI); ctx.fillStyle = k; ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = donker ? "#1c1918" : "#fff"; ctx.stroke();
       if (el > 0) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ctx.beginPath(); ctx.moveTo(SX(zx) + Math.cos(a) * 12 * dpr, SY(zy) + Math.sin(a) * 12 * dpr); ctx.lineTo(SX(zx) + Math.cos(a) * 16 * dpr, SY(zy) + Math.sin(a) * 16 * dpr); ctx.strokeStyle = k; ctx.lineWidth = 2 * dpr; ctx.stroke(); }
     }
-    // terras + gekozen punt
+    // terrace + chosen point
     const stip = (x, y, k, tekst) => { ctx.beginPath(); ctx.arc(SX(x), SY(y), 6 * dpr, 0, 2 * Math.PI); ctx.fillStyle = k; ctx.fill(); ctx.lineWidth = 2 * dpr; ctx.strokeStyle = "#fff"; ctx.stroke(); if (tekst && tuin) { ctx.font = `600 ${11 * dpr}px sans-serif`; ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3 * dpr; ctx.strokeText(tekst, SX(x) + 8 * dpr, SY(y) + 8 * dpr); ctx.fillText(tekst, SX(x) + 8 * dpr, SY(y) + 8 * dpr); ctx.textBaseline = "middle"; } };
     stip(d.terras[0], d.terras[1], rzZonOp(d, "terras", az, el) ? zonKl : "#5b8def", tr("terrace"));
     if (Z.punt) stip(Z.punt.x, Z.punt.y, "#e46f5f", tr("chosen"));
-    // noordpijl + schaal
+    // north arrow + scale
     ctx.font = `700 ${12 * dpr}px sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = 3 * dpr;
     ctx.strokeText("N ↑", 22 * dpr, 18 * dpr); ctx.fillText("N ↑", 22 * dpr, 18 * dpr);
     const sm = tuin ? 5 : 20; ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fillRect(px - (14 * dpr + sm * s), px - 14 * dpr, sm * s, 3 * dpr);
     ctx.font = `${11 * dpr}px sans-serif`; ctx.strokeText(sm + " m", px - (14 * dpr + sm * s / 2), px - 24 * dpr); ctx.fillText(sm + " m", px - (14 * dpr + sm * s / 2), px - 24 * dpr);
-    // kop, legenda, punt
+    // header, legend, point
     const wanneer = (m.ms !== m.vandaag ? rzDatumTekst(m.ms) + " " : "") + (m.nu ? tr("now_l") : rzTijd(m.tm));
     const kop = this.shadowRoot.getElementById("kop");
     if (Z.laag === "zonuren") kop.textContent = `${m.ms !== m.vandaag ? rzDatumTekst(m.ms) : tr("today")} · ${tr("sun_hours_per_spot")}`;
@@ -1235,7 +1235,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
       pe.innerHTML = `<b>${tr("chosen_c")}</b>${Z.punt.h > 1.5 ? ` (${tr("roof")}, ${sscNum(Z.punt.h)} m)` : ""}: ${nuZon ? tr("now_sun") : tr("now_shade")} · ${m.ms === m.vandaag ? tr("today") : rzDatumTekst(m.ms)} ${rzDuur(pr.tot)} ${tr("sun")}<span class="sub">${rzPerTekst(pr.per)} · ${tr("tap_clear")}</span>`;
     } else pe.innerHTML = "";
   }
-  // zonuren per rastercel op dag ms (stap 10 min), gecachet per dag/zoom
+  // sun hours per grid cell on day ms (10 min step), cached per day/zoom
   _zonuren(ms, lat, lon, v, res, N) {
     const k = [ms, v.E, v.cx, v.cy, res].join("|");
     if (this._zuCache && this._zuCache.k === k) return this._zuCache;
@@ -1254,7 +1254,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     return (this._zuCache = { k, u, max });
   }
 
-  // ---------- daggrafiek ----------
+  // ---------- day chart ----------
   _tekenDag() {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d, m = rzMoment(this._hass), dag = rzDag(m.ms, m.lat, m.lon);
     const W = this._breedte(), x0 = 92, x1 = W - 10, t0 = 240, t1 = 1320;   // 04:00–22:00
@@ -1265,20 +1265,20 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const pts = dag.pts.filter((p) => p.m >= t0 && p.m <= t1);
     const bh = 14, yI = yB + 14 + doelen.length * (bh + 6) + 4, hI = 44, Htot = yI + hI + 26;
     let svg = "";
-    // rasterlijnen en uren
+    // grid lines and hours
     for (let u = 4; u <= 22; u += 2) svg += `<line x1="${X(u * 60)}" y1="${yT}" x2="${X(u * 60)}" y2="${Htot - 22}" stroke="var(--divider-color)" stroke-width="1"/><text x="${X(u * 60)}" y="${Htot - 6}" font-size="11" text-anchor="middle" fill="var(--secondary-text-color)">${String(u).padStart(2, "0")}</text>`;
     for (const e of [0, 20, 40, 60]) svg += `<line x1="${x0}" y1="${Y(e)}" x2="${x1}" y2="${Y(e)}" stroke="var(--divider-color)" stroke-width="${e ? 0.6 : 1.2}"/><text x="${x0 - 6}" y="${Y(e) + 4}" font-size="11" text-anchor="end" fill="var(--secondary-text-color)">${e}°</text>`;
-    // obstakels (horizon terras op de zonsrichting) als grijs vlak
+    // obstacles (terrace horizon in the sun direction) as a grey area
     const licht = pts.filter((p) => p.el > -1);
     if (licht.length > 1) {
       const hzPad = licht.map((p, i) => `${i ? "L" : "M"}${X(p.m).toFixed(1)},${Y(rzHzBij(d.hz.terras, p.az)).toFixed(1)}`).join("");
       svg += `<path d="${hzPad}L${X(licht[licht.length - 1].m)},${Y(0)}L${X(licht[0].m)},${Y(0)}Z" fill="rgba(127,127,127,0.22)"/>`;
     }
-    // zonhoogte
+    // sun elevation
     const zp = licht.map((p, i) => `${i ? "L" : "M"}${X(p.m).toFixed(1)},${Y(p.el).toFixed(1)}`).join("");
     svg += `<path d="${zp}" fill="none" stroke="#d8b45a" stroke-width="2.2"/>`;
     svg += `<text x="${x0 + 4}" y="${yT + 10}" font-size="11" fill="var(--secondary-text-color)">${W < 520 ? tr("obst_short") : tr("obst_long")}</text>`;
-    // balken per doel
+    // bars per target
     let y = yB + 14;
     for (const [k, naam] of doelen) {
       svg += `<text x="${x0 - 6}" y="${y + 11}" font-size="11" text-anchor="end" fill="var(--primary-text-color)">${naam}</text><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${bh}" rx="3" fill="rgba(91,141,239,0.18)"/>`;
@@ -1289,14 +1289,14 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
       }
       y += bh + 6;
     }
-    // instraling gevels (heldere hemel), klein onderaan
+    // facade irradiance (clear sky), small at the bottom
     const irr = (g, p) => { const z = rzZonOp(d, g, p.az, p.el); if (!z) return 0; return z * rzDNI(p.el) * Math.cos(p.el * RZ_R) * Math.cos((p.az - d[g].az) * RZ_R); };
     let maxI = 1, kwh = { voor: 0, achter: 0 };
     for (const p of dag.pts) for (const g of ["voor", "achter"]) { const v = irr(g, p); maxI = Math.max(maxI, v); kwh[g] += v * 5 / 60 / 1000; }
     for (const [g, kl] of [["voor", "#e0a050"], ["achter", "#c07fd0"]]) svg += `<path d="${pts.map((p, i) => `${i ? "L" : "M"}${X(p.m).toFixed(1)},${(yI + hI - irr(g, p) / 900 * hI).toFixed(1)}`).join("")}" fill="none" stroke="${kl}" stroke-width="1.6"/>`;
     svg += `<text x="${x0 - 6}" y="${yI + 12}" font-size="11" text-anchor="end" fill="var(--primary-text-color)">${tr("irradiance")}</text><text x="${x0 - 6}" y="${yI + 26}" font-size="10" text-anchor="end" fill="var(--secondary-text-color)">${tr("clear_sky")}</text>`;
     svg += `<line x1="${x0}" y1="${yI + hI}" x2="${x1}" y2="${yI + hI}" stroke="var(--divider-color)"/>`;
-    // markeringen: nu en gekozen tijd
+    // markers: now and chosen time
     const nuM = Math.round((Date.now() - m.vandaag) / 60000);
     if (m.ms === m.vandaag && nuM >= t0 && nuM <= t1) svg += `<line x1="${X(nuM)}" y1="${yT}" x2="${X(nuM)}" y2="${Htot - 22}" stroke="var(--primary-text-color)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/>`;
     if (!m.nu && m.tm >= t0 && m.tm <= t1) svg += `<line x1="${X(m.tm)}" y1="${yT}" x2="${X(m.tm)}" y2="${Htot - 22}" stroke="#e46f5f" stroke-width="1.5"/>`;
@@ -1314,7 +1314,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     this.shadowRoot.getElementById("kop").textContent = (m.ms === m.vandaag ? tr("today") : rzDatumTekst(m.ms)) + " · " + tr("tap_time");
   }
 
-  // ---------- zonnekalender ----------
+  // ---------- sun calendar ----------
   _tekenJaar() {
     const inh = this.shadowRoot.getElementById("inhoud"), d = this._d, m = rzMoment(this._hass);
     const doelen = [["terras", tr("Terrace")], ["tuin", tr("Garden")], ["voor", tr("Front")], ["achter", tr("Rear")]];
@@ -1578,7 +1578,7 @@ ${kompas}${bouw}${!op ? `<ellipse cx="0" cy="0" rx="${Rk}" ry="${(Rk * se).toFix
     const nuKnop = inh.querySelector("[data-nu]"); if (nuKnop) nuKnop.addEventListener("click", () => { Z.datum = null; Z.tijd = null; Z.speelt = false; rzMelden(null); });
   }
 }
-// kleurverloop zonuren: diepblauw → paars → oranje → geel
+// sun-hours colour ramp: deep blue → purple → orange → yellow
 function rzRamp(f) {
   const st = [[20, 40, 110], [110, 60, 150], [215, 120, 60], [250, 215, 90]];
   f = Math.max(0, Math.min(1, f)) * 3; const i = Math.min(2, Math.floor(f)), t = f - i;
