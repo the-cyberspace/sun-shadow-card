@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.3 — unreleased
+## 0.3.3 — 2026-12-26
 
 - 3DBAG changed its web service endpoints in release v20261215. The card now loads the buildings from
   `api.3dbag.nl/latest/features/...`; the old path only redirects to a frozen archive of release v20250903 for a
