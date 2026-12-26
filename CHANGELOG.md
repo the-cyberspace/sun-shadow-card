@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 — unreleased
+
+- 3DBAG changed its web service endpoints in release v20261215. The card now loads the buildings from
+  `api.3dbag.nl/latest/features/...`; the old path only redirects to a frozen archive of release v20250903 for a
+  migration period, after which the 3D buildings would no longer load. The ground height is read from the new
+  attribute name `b3_z_maaiveld` (with `b3_h_maaiveld` as fallback).
+
 ## 0.3.2 — 2026-12-22
 
 - Compatible with Home Assistant 2027.1: the card editor, the card picker and configuration errors read the UI

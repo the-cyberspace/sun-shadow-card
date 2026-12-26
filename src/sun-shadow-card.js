@@ -6,7 +6,7 @@
 // aerial photo © Beeldmateriaal Nederland (CC BY 4.0); AHN4 and BGT (CC0). See THIRD_PARTY_NOTICES.md.
 // https://github.com/the-cyberspace/sun-shadow-card — MIT License
 (() => {
-const SSC_VERSION = "0.3.2";
+const SSC_VERSION = "0.3.3";
 const SSC_TAG = "sun-shadow-card";
 // ---------- Data builder (browser): PDOK + 3D BAG + AHN4 → the data model used by the renderer ----------
 // All sources are open, keyless and CORS-enabled (Access-Control-Allow-Origin: *). Netherlands only.
@@ -322,7 +322,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
     lagen.roads ? zsOgc(bgt, "begroeidterreindeel", X0, Y0, r2d + 10).catch(() => []) : [],
     lagen.roads ? zsOgc(bgt, "onbegroeidterreindeel", X0, Y0, r2d + 10).catch(() => []) : [],
     ahn("dsm_05m"), ahn("dtm_05m"),
-    (async () => { let u = `https://api.3dbag.nl/collections/pand/items?bbox=${X0 - r2d},${Y0 - r2d},${X0 + r2d},${Y0 + r2d}&limit=100`, f = [];
+    (async () => { let u = `https://api.3dbag.nl/latest/features/collections/pand/items?bbox=${X0 - r2d},${Y0 - r2d},${X0 + r2d},${Y0 + r2d}&limit=100`, f = [];
       for (let i = 0; u && i < 20; i++) { const d = await zsJsonOpnieuw(u); for (const x of d.features) x._t = d.metadata.transform; f = f.concat(d.features); u = ((d.links || []).find((l) => l.rel === "next") || {}).href; } return f; })()
       .catch(() => null),   // still failing after the retries: flat blocks from BAG + AHN4 below, the rest of the card works
   ]);
@@ -402,7 +402,7 @@ async function zsBouw(cfg, hass, voortgang = () => {}) {
   for (const f of bag3d || []) {
     const sc = f._t.scale, tr = f._t.translate; const V = f.vertices.map((v) => { const [x, y] = T(v[0] * sc[0] + tr[0], v[1] * sc[1] + tr[1]); return [x, y, v[2] * sc[2] + tr[2]]; });
     let mv = null, isEigen = false;
-    for (const o of Object.values(f.CityObjects)) { const at = o.attributes || {}; if (at.b3_h_maaiveld != null) mv = at.b3_h_maaiveld; if (at.identificatie && eigen.id && String(at.identificatie).endsWith(String(eigen.id))) isEigen = true; }
+    for (const o of Object.values(f.CityObjects)) { const at = o.attributes || {}; const z = at.b3_z_maaiveld ?? at.b3_h_maaiveld; if (z != null) mv = z; if (at.identificatie && eigen.id && String(at.identificatie).endsWith(String(eigen.id))) isEigen = true; }
     for (const o of Object.values(f.CityObjects)) for (const g of o.geometry || []) {
       if (String(g.lod) !== "2.2" || g.type !== "Solid") continue;
       const types = ((g.semantics || {}).surfaces || []).map((s) => s.type), vals = ((g.semantics || {}).values || [[]])[0] || [];
